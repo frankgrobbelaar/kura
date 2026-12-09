@@ -8,6 +8,8 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-09
+
 ### Added
 - Keep your own links with a title: its MyAnimeList page, a fan wiki, a trailer. They sit in its
   About, after its pages on AniList and TMDB and in your order, and open in your browser. "Add a
