@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- Kura design snapshot of "Kura · Settings › AI and tools" (https://claude.ai/artifact/Tr6m7Cir1J6Nk9aTfiuNrj), taken 2026-12-09.
+     Change the canvas, then re-run scripts/design-snapshot.mjs; don't edit this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kura · Settings › AI and tools · Kura design</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.kura{--window:light-dark(#f3efe6,#0b0c0f);--glass:light-dark(#fffcf6,rgb(255 255 255/.04));--edge:light-dark(#e6dfd1,rgb(255 255 255/.08));--tint:light-dark(#1d1912,#fff);--field:light-dark(#fffcf6,rgb(255 255 255/.05));--field-edge:light-dark(#dcd3c2,rgb(255 255 255/.12));--fg:light-dark(#1d1912,#f4f5f7);--fg-soft:light-dark(#34302a,#d7dae0);--fg-muted:light-dark(#5d564a,#a3a8b3);--fg-faint:light-dark(#6e6759,#7c818c);--accent:#f2b33d;--on-accent:#1d1300;--accent-fg:light-dark(#7f5200,#ffd27a);--ready:#f2b33d;--ready-edge:light-dark(#a8771c,transparent);--converting:light-dark(#c0841a,#ffe1a6);--missing:light-dark(#9a9284,#8b919c);--track:light-dark(#e9e2d4,#262a33);--rule:light-dark(#eee7da,rgb(255 255 255/.06));--shade:29 25 18;--accent-14:color-mix(in srgb,var(--accent) 14%,transparent);--tint-4:color-mix(in srgb,var(--tint) 4%,transparent);--shadow-panel:0 1px 2px light-dark(rgb(var(--shade)/.06),transparent),0 12px 28px -20px light-dark(rgb(var(--shade)/.3),transparent)}
+.kura *{box-sizing:border-box}.kura a{color:inherit;text-decoration:none}.kura :focus-visible{outline:2px solid var(--accent-fg);outline-offset:3px}
+.press{transition:transform 120ms ease-out,filter 150ms ease-out}.press:hover{filter:brightness(1.12)}.press:active{transform:scale(.97)}
+.shape{display:inline-block;width:10px;height:10px;flex:none;border-radius:3px}.shape.ready{background:var(--ready);box-shadow:inset 0 0 0 1px var(--ready-edge)}.shape.missing{box-shadow:inset 0 0 0 1.5px var(--missing)}.shape.faint{box-shadow:inset 0 0 0 1.5px var(--missing);opacity:.45}.shape.converting{background:var(--converting);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.kura *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kura" style="color-scheme: dark; display: flex; min-height: 1420px; flex-direction: column; background: var(--window); color: var(--fg); font-family: Manrope, system-ui, sans-serif; font-size: 14px; line-height: 1.5;">
+  <header style="display: flex; min-height: 52px; align-items: center; gap: 12px; padding-left: 20px;">
+    <div style="display: flex; flex: 1 1 160px; align-items: center; gap: 10px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="7" style="fill: var(--accent);"></rect><rect x="6.4" y="6.5" width="2.8" height="11" rx="1.4" style="fill: var(--on-accent);"></rect><rect x="10.6" y="8.5" width="2.8" height="9" rx="1.4" style="fill: var(--on-accent);"></rect><rect x="14.6" y="6.2" width="2.8" height="11.2" rx="1.4" transform="rotate(14 16 11.8)" style="fill: var(--on-accent);"></rect></svg>
+      <span style="font-size: 14px; font-weight: 800;">Kura</span>
+    </div>
+    <label style="display: flex; height: 40px; min-width: 0; flex: 0 1 460px; align-items: center; gap: 10px; border: 1px solid var(--field-edge); border-radius: 9999px; background: var(--field); padding: 0 16px; color: var(--fg-muted);"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input type="search" aria-label="Search the library" placeholder="Search anime, episodes or files" style="min-width: 0; flex: 1; border: 0; outline: none; background: transparent; color: var(--fg); font: inherit; font-size: 13px;"></label>
+    <div style="flex: 1 1 160px;"></div>
+  </header>
+
+  <div style="display: flex; flex: 1; flex-wrap: wrap; align-items: flex-start;">
+    <nav aria-label="Main" style="display: flex; max-width: 100%; flex: 1 1 96px; flex-wrap: wrap; gap: 6px; padding: 8px 10px 20px;">
+      
+        <a href="#" aria-current="false" class="press" style="display: flex; min-height: 64px; flex: 1 1 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: transparent; font-size: 11px; font-weight: 700; color: var(--fg-muted);"><span aria-hidden="true" style="display: block; width: 22px; height: 22px; border: 1.8px solid currentColor; border-radius: 7px; opacity: .8;"></span>Home</a>
+      
+        <a href="#" aria-current="false" class="press" style="display: flex; min-height: 64px; flex: 1 1 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: transparent; font-size: 11px; font-weight: 700; color: var(--fg-muted);"><span aria-hidden="true" style="display: block; width: 22px; height: 22px; border: 1.8px solid currentColor; border-radius: 7px; opacity: .8;"></span>Library</a>
+      
+        <a href="#" aria-current="false" class="press" style="display: flex; min-height: 64px; flex: 1 1 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: transparent; font-size: 11px; font-weight: 700; color: var(--fg-muted);"><span aria-hidden="true" style="display: block; width: 22px; height: 22px; border: 1.8px solid currentColor; border-radius: 7px; opacity: .8;"></span>Tidy up</a>
+      
+        <a href="#" aria-current="false" class="press" style="display: flex; min-height: 64px; flex: 1 1 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: transparent; font-size: 11px; font-weight: 700; color: var(--fg-muted);"><span aria-hidden="true" style="display: block; width: 22px; height: 22px; border: 1.8px solid currentColor; border-radius: 7px; opacity: .8;"></span>Convert</a>
+      
+        <a href="#" aria-current="false" class="press" style="display: flex; min-height: 64px; flex: 1 1 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: transparent; font-size: 11px; font-weight: 700; color: var(--fg-muted);"><span aria-hidden="true" style="display: block; width: 22px; height: 22px; border: 1.8px solid currentColor; border-radius: 7px; opacity: .8;"></span>History</a>
+      
+        <a href="#" aria-current="page" class="press" style="display: flex; min-height: 64px; flex: 1 1 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: var(--accent-14); font-size: 11px; font-weight: 700; color: var(--accent-fg);"><span aria-hidden="true" style="display: block; width: 22px; height: 22px; border: 1.8px solid currentColor; border-radius: 7px; opacity: .8;"></span>Settings</a>
+      
+    </nav>
+
+    <main style="display: flex; min-width: 0; flex: 999 1 560px; flex-direction: column; gap: 32px; padding: 6px 32px 56px 14px;">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em;">Settings</h1>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px;">
+        <nav aria-label="Settings" style="display: flex; flex: 0 1 220px; flex-direction: column; gap: 4px;">
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">General</a>
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">Libraries</a>
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">Standard</a>
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">Titles and artwork</a>
+          
+            <a href="#" aria-current="page" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: var(--accent-14); padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--accent-fg);">AI and tools</a>
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">Your data</a>
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">Updates</a>
+          
+            <a href="#" aria-current="false" class="press" style="display: flex; min-height: 44px; align-items: center; border-radius: 14px; background: transparent; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--fg-soft);">About</a>
+          
+        </nav>
+
+        <div style="display: flex; min-width: 0; flex: 999 1 560px; flex-direction: column; gap: 20px;">
+          <section aria-labelledby="uses-title" style="display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--edge); border-radius: 22px; background: var(--glass); padding: 20px; box-shadow: var(--shadow-panel);">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <h2 id="uses-title" style="margin: 0; font-size: 16px; font-weight: 800;">What Kura uses</h2>
+              <p style="margin: 0; max-width: 64ch; font-size: 13px; color: var(--fg-muted);">The AI models and tools Kura needs, and what each is for. The upscalers come with Kura; the rest come down the first time something needs them, checked against the list Kura ships with. All of it runs on this PC.</p>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+              <div style="display: flex; flex-direction: column; gap: 4px; border-radius: 16px; background: var(--tint-4); padding: 14px 16px;"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;"><span class="shape ready"></span>On this PC</span><span style="font-size: 22px; font-weight: 800; line-height: 1.2;">5 models and tools</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">1.62 GB in all</span></div>
+              <div style="display: flex; flex-direction: column; gap: 4px; border-radius: 16px; background: var(--tint-4); padding: 14px 16px;"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;"><span class="shape missing"></span>Not downloaded yet</span><span style="font-size: 22px; font-weight: 800; line-height: 1.2;">1</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">486 MB, when first needed</span></div>
+              <div style="display: flex; flex-direction: column; gap: 4px; border-radius: 16px; background: var(--tint-4); padding: 14px 16px;"><span style="font-size: 13px; font-weight: 700;">Kept in</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-soft); overflow-wrap: anywhere;">%LOCALAPPDATA%\Kura\tools</span><span style="font-size: 12px; color: var(--fg-muted);">Moves with the data folder</span></div>
+            </div>
+          </section>
+
+          
+            <section style="display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--edge); border-radius: 22px; background: var(--glass); padding: 20px 20px 8px; box-shadow: var(--shadow-panel);">
+              <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px;"><h2 style="margin: 0; font-size: 16px; font-weight: 800;">AI models</h2><span style="font-size: 12px; color: var(--fg-muted);">They run on this PC, on the graphics card where it can</span></div>
+              <ul style="display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none;">
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">Real-ESRGAN anime video</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);">v3</span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Sharpens SD episodes as they convert. It redraws each frame four times bigger, keeping lines clean and colours flat, and Kura brings the result down to your standard.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Comes with Kura · Xintao Wang · BSD-3-Clause</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg);"><span class="shape ready"></span>Comes with Kura</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">2 MB</span>
+                      
+                      
+                    </div>
+                  </li>
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">Anime4K</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);">Mode A (HQ)</span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Sharpens 720p episodes as they convert, quickly: small networks written as shaders, run on the graphics card as each frame goes by.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Comes with Kura · bloc97 · MIT</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg);"><span class="shape ready"></span>Comes with Kura</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">334 KB</span>
+                      
+                      
+                    </div>
+                  </li>
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">Whisper medium</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);">fp16</span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Makes English subtitles at Best. It listens to an episode's sound and writes down what's said, in English, from Japanese and the other languages it knows.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Comes down the first time you make subtitles at Best · OpenAI · MIT</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg);"><span class="shape ready"></span>On this PC</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">1.53 GB</span>
+                      
+                      <button type="button" class="press" style="min-height: 32px; border: 0; border-radius: 9999px; background: transparent; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 700; color: var(--fg-muted); cursor: pointer;">Remove from this PC</button>
+                    </div>
+                  </li>
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">Whisper small</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);">fp16</span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Makes English subtitles at Fast. A smaller cousin of the one above: about three times quicker, a little less sure of names and mumbled lines.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Comes down the first time you make subtitles at Fast · OpenAI · MIT</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg-muted);"><span class="shape missing"></span>Not downloaded yet</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">486 MB</span>
+                      <button type="button" class="press" style="min-height: 36px; border: 1px solid var(--field-edge); border-radius: 9999px; background: var(--field); padding: 0 14px; font: inherit; font-size: 13px; font-weight: 700; color: var(--fg); cursor: pointer;">Download</button>
+                      
+                    </div>
+                  </li>
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">pyannote segmentation</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);">3.0</span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Hears where people are speaking, over music and noise too, so each subtitle starts as the words do and doesn't linger after them.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Comes with Kura · pyannote · MIT</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg);"><span class="shape ready"></span>Comes with Kura</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">6 MB</span>
+                      
+                      
+                    </div>
+                  </li>
+                
+              </ul>
+            </section>
+          
+            <section style="display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--edge); border-radius: 22px; background: var(--glass); padding: 20px 20px 8px; box-shadow: var(--shadow-panel);">
+              <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px;"><h2 style="margin: 0; font-size: 16px; font-weight: 800;">Tools</h2><span style="font-size: 12px; color: var(--fg-muted);">What Kura reads and draws with</span></div>
+              <ul style="display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none;">
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">ffmpeg</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);">9.0.2</span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Reads what each episode holds (its picture, sound and subtitles), plays it in Kura's player, makes its stills, and converts it to your standard.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Came down the first time Kura started · LGPL-2.1</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg);"><span class="shape ready"></span>On this PC</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);">77 MB</span>
+                      
+                      
+                    </div>
+                  </li>
+                
+                  <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; border-top: 1px solid var(--rule); padding: 14px 0;">
+                    <div style="display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 3px;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;"><span style="font-size: 15px; font-weight: 800;">Microsoft Edge WebView2</span><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-faint);"></span></span>
+                      <p style="margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--fg-soft);">Draws Kura's window. Windows 11 has it built in; on a PC without it, Kura's installer fetches it once.</p>
+                      <span style="font-size: 12px; color: var(--fg-muted);">Part of Windows · Microsoft's terms</span>
+                    </div>
+                    <div style="display: flex; min-width: 168px; flex-direction: column; align-items: flex-end; gap: 6px;">
+                      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--fg-muted);"><span class="shape faint"></span>Part of Windows</span>
+                      <span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; color: var(--fg-muted);"></span>
+                      
+                      
+                    </div>
+                  </li>
+                
+              </ul>
+            </section>
+          
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

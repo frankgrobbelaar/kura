@@ -3,9 +3,10 @@
 //
 //   node scripts/design-snapshot.mjs --workflows <folder> --options <folder> --light <folder>
 //                                    --player <folder> --english <folder> --anypc <folder>
-//                                    --details <folder> --readme <page>
+//                                    --details <folder> --links <folder> --ai <folder>
+//                                    --readme <page>
 //
-// Any of the seven canvases, each as Claude's Artifact tool saves it (a folder holding
+// Any of the nine canvases, each as Claude's Artifact tool saves it (a folder holding
 // project/canvas.json), and the README options, a plain page (its HTML file, as a read of it
 // saves it); only the pages of the ones given are written again. See docs/design/README.md.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -22,6 +23,8 @@ const CANVASES = {
   english: "https://claude.ai/artifact/RmbcFdZiDMXYvz69cQ9CYA",
   anypc: "https://claude.ai/artifact/BRYamJpre3pLDT4ZZtPhaN",
   details: "https://claude.ai/artifact/6rp1m1fFNX5SmEKhDhgt7F",
+  links: "https://claude.ai/artifact/ArD2gKr2YGPUxMt827BNsA",
+  ai: "https://claude.ai/artifact/Tr6m7Cir1J6Nk9aTfiuNrj",
 };
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "design");
 const today = new Date().toISOString().slice(0, 10);
@@ -29,7 +32,7 @@ const today = new Date().toISOString().slice(0, 10);
 const folders = foldersIn(process.argv.slice(2));
 if (!folders) {
   console.error(
-    "Usage: node scripts/design-snapshot.mjs --workflows <folder> --options <folder> --light <folder> --player <folder> --english <folder> --anypc <folder> --details <folder> --readme <page>",
+    "Usage: node scripts/design-snapshot.mjs --workflows <folder> --options <folder> --light <folder> --player <folder> --english <folder> --anypc <folder> --details <folder> --links <folder> --ai <folder> --readme <page>",
   );
   process.exit(1);
 }
@@ -169,6 +172,25 @@ if (folders.details) {
     );
     written += 1;
   }
+}
+
+// Two canvases shared with Maku (and the second with Mado): a title's links, and Settings ›
+// AI and tools. Each has a board for every app; Kura's, in Cinema, is the page.
+if (folders.links) {
+  const links = readCanvas(folders.links);
+  writeFileSync(
+    join(out, "links.html"),
+    toPage(links, "Kura.dc.html", { canvas: CANVASES.links, link: () => "links.html" }),
+  );
+  written += 1;
+}
+if (folders.ai) {
+  const ai = readCanvas(folders.ai);
+  writeFileSync(
+    join(out, "ai-and-tools.html"),
+    toPage(ai, "Kura.dc.html", { canvas: CANVASES.ai, link: () => "ai-and-tools.html" }),
+  );
+  written += 1;
 }
 
 // The README options: three drafts of the repo's README, the tour chosen. Not a canvas but a

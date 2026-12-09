@@ -33,6 +33,13 @@ private; these snapshots are the shared copy):
   episode's details, the side sheet as 1.0 had it and three ways instead: A, a peek beside what
   was clicked; B, a card with its picture, chosen ([details.html](details.html) and
   [details-video.html](details-video.html)); and C, the page opening up in place.
+- [Maku and Kura links](https://claude.ai/artifact/ArD2gKr2YGPUxMt827BNsA): a title's About
+  with its pages elsewhere, On AniList and On TMDB and then the owner's own links, and Links,
+  where they're added, named and put in order. Shared with Maku: Kura's board, in Cinema, is
+  [links.html](links.html).
+- [AI and tools in Settings](https://claude.ai/artifact/Tr6m7Cir1J6Nk9aTfiuNrj): every AI
+  model and tool Kura uses, what each is for, who makes it and whether it's on this PC.
+  Shared with Maku and Mado: Kura's board is [ai-and-tools.html](ai-and-tools.html).
 - [Kura README Options](https://claude.ai/artifact/SJXeVqCrbCZPHk5Y17p7jk): three drafts of the
   repo's README, B (a tour) chosen ([readme.html](readme.html)). Its pictures are the README's
   own, in [../readme/](../readme/).
@@ -84,6 +91,8 @@ private; these snapshots are the shared copy):
 | English subtitles on a smaller card | [anypc-subtitles.html](anypc-subtitles.html) |
 | Any PC's small things | [anypc-states.html](anypc-states.html) |
 | What your PC needs: the README and the downloads page | [anypc-requirements.html](anypc-requirements.html) |
+| A title's links: On AniList, On TMDB and the owner's own | [links.html](links.html) |
+| Settings › AI and tools | [ai-and-tools.html](ai-and-tools.html) |
 | The README: three drafts, the tour chosen | [readme.html](readme.html) |
 
 The sample library is made up: its titles, episodes and files are invented (Starfall Academy and
@@ -104,7 +113,7 @@ The pages are generated; don't edit them. When a canvas changes, ask Claude to r
 README options are a plain page: give the file a read of it saves):
 
 ```powershell
-node scripts/design-snapshot.mjs --workflows <folder> --options <folder> --light <folder> --player <folder> --english <folder> --anypc <folder> --details <folder> --readme <page>
+node scripts/design-snapshot.mjs --workflows <folder> --options <folder> --light <folder> --player <folder> --english <folder> --anypc <folder> --details <folder> --links <folder> --ai <folder> --readme <page>
 ```
 
 The script expands each board's repeated parts with the board's own sample data and rewrites the
