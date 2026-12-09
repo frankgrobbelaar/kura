@@ -42,6 +42,7 @@ fn main() {
             links::open_tmdb_api_page,
             links::open_anilist_page,
             links::open_tmdb_page,
+            links::open_link,
             dialogs::pick_folder,
             dialogs::pick_export,
             explorer::open_folder,

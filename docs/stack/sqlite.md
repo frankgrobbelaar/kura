@@ -54,6 +54,7 @@ tables, give every table a primary key, and add the new data to the export.
 | `anilist_links` | 5 | How AniList relates each entry the library matched to others (`SEQUEL`, `PREQUEL`, `PARENT`, `SIDE_STORY`, `ALTERNATIVE`, ...): what ties a franchise together |
 | `jobs` | 6, 7, 11, 12 | The conversion queue: each file waiting, converting or converted, in the owner's order, its state (`queued`, `running`, `replacing`, `done`, `failed`, `skipped`, `restored`), the plan that put its result in place, and what it takes to put the original back; since 7, what the result was; since 11, when Kura next tries to put a result in place that waits beside an original another app has open; since 12, what ffmpeg said when it failed |
 | `artwork_files` | 10 | The poster and background pictures Kura wrote next to a title, with their size: only these, unchanged, are Kura's to take away |
+| `title_links` | 31 | The links the owner keeps with each title, in their order: a name ('' for its site's own) and a web address, http or https |
 
 Migration 9 changed no table: it reworded what earlier tidy-ups said (the UI never names a media
 server).

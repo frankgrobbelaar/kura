@@ -25,6 +25,9 @@ subtitles go beside it as `Episode 1.en.srt`, the name media server apps read, o
   vocabulary). They're downloads, listed in `engine/src/kura/downloads.json` file by file, pinned
   to a commit so a file never changes, each checked by size and SHA-256; Kura fetches one the
   first time the owner makes subtitles at its quality (`when: "asked"`), never during Setup.
+  Settings › AI and tools fetches one beforehand, or takes one off the PC again to free its room
+  (`DELETE /tools/{id}`: its folder is moved aside first, which Windows refuses while a file in it
+  is open, so a model in use stays whole); not while subtitles at its quality wait in the queue.
 - **pyannote segmentation 3.0** (MIT): 6 MB, so it ships inside Kura. It says, about every 17 ms,
   how likely it is that someone speaks, 10 seconds at a time; windows overlap by half and are
   averaged.

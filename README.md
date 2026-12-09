@@ -41,10 +41,12 @@ isn't sure of waits for you on "Which anime is this?", with stills and a quick l
 ### 2. See what's missing
 
 Every title gets a page: what it's about, its seasons, an episode map, the episodes that aired
-that you don't have, and a gap report beside the files. A franchise's page even shows the films
-and OVAs you have none of, each in its place, and keeps watching for new ones. The Library lays
-the episodes of your shows along the days they air: the last four weeks, so you see what you've
-missed, and all that's still to come, each saying whether you have it.
+that you don't have, and a gap report beside the files. Keep your own links with it too (its
+MyAnimeList page, a fan wiki, a trailer), beside its pages on AniList and TMDB, each opened in
+your browser. A franchise's page even shows the films and OVAs you have none of, each in its
+place, and keeps watching for new ones. The Library lays the episodes of your shows along the
+days they air: the last four weeks, so you see what you've missed, and all that's still to come,
+each saying whether you have it.
 
 ![The Library: your series, with the days their episodes air along the top](docs/readme/library.png)
 
@@ -139,7 +141,9 @@ TV, the phone or wherever you watch.
 
 Every model runs on your own PC, and no video or sound leaves it. The upscalers and the voice
 detector ship inside Kura; Whisper is downloaded the first time you make subtitles, from the
-source the installer's first page lists.
+source the installer's first page lists. Settings › AI and tools lists every model and tool Kura
+uses, what each is for, its official page and whether it's on your PC yet, and takes a speech
+model off again to free its room.
 
 <table>
   <tr>

@@ -28,6 +28,72 @@
         ]
       }
     },
+    "/tools/all": {
+      "get": {
+        "summary": "Everything",
+        "description": "Everything Kura uses: what it downloads, in the installer's order, then what comes inside\nKura, then what Windows has.",
+        "operationId": "everything_tools_all_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsedTool"
+                  },
+                  "type": "array",
+                  "title": "Response Everything Tools All Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tools/{tool_id}": {
+      "delete": {
+        "summary": "Remove",
+        "description": "Takes a model fetched when asked off this PC, to free its room: it comes down again the\nnext time it's needed. Not while subtitles that need it wait in the queue.",
+        "operationId": "remove_tools__tool_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tool Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tools": {
       "get": {
         "summary": "Tools",
@@ -822,6 +888,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TitleAbout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/titles/{title_id}/links": {
+      "put": {
+        "summary": "Save Links",
+        "description": "Keeps a title's links as the owner leaves them, in their order (kura/core/links.py): a\nrow left empty goes, and one that isn't a web address changes nothing and says why.",
+        "operationId": "save_links_titles__title_id__links_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "title_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Title Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleLinks"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TitleLink"
+                  },
+                  "title": "Response Save Links Titles  Title Id  Links Put"
                 }
               }
             }
@@ -6530,6 +6655,23 @@
         ],
         "title": "LibraryFolder"
       },
+      "LinkTyped": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "LinkTyped",
+        "description": "A link as the owner typed it: Kura puts https:// in front of an address without one."
+      },
       "Marked": {
         "properties": {
           "files": {
@@ -9103,6 +9245,13 @@
               }
             ],
             "title": "Tmdbid"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/TitleLink"
+            },
+            "type": "array",
+            "title": "Links"
           }
         },
         "type": "object",
@@ -9116,10 +9265,11 @@
           "minutes",
           "anilistId",
           "tmdbType",
-          "tmdbId"
+          "tmdbId",
+          "links"
         ],
         "title": "TitleAbout",
-        "description": "What a title's About panel says (kura/core/about.py), and where to read more of it."
+        "description": "What a title's About panel says (kura/core/about.py), and where to read more of it: its\npages on AniList and TMDB, and the links the owner keeps with it."
       },
       "TitleDetail": {
         "properties": {
@@ -9538,6 +9688,47 @@
         "title": "TitleKind",
         "description": "What a title is, in the words Kura shows: a TV series, a movie, an OVA or a special."
       },
+      "TitleLink": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "site": {
+            "type": "string",
+            "title": "Site"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "site"
+        ],
+        "title": "TitleLink",
+        "description": "A link the owner keeps with a title: a page of it elsewhere."
+      },
+      "TitleLinks": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkTyped"
+            },
+            "type": "array",
+            "title": "Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "links"
+        ],
+        "title": "TitleLinks",
+        "description": "A title's links, in the order the owner puts them."
+      },
       "TitleSpace": {
         "properties": {
           "titleId": {
@@ -9864,6 +10055,128 @@
           "at"
         ],
         "title": "UnplayedVideo"
+      },
+      "UsedTool": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "maker": {
+            "type": "string",
+            "title": "Maker"
+          },
+          "home": {
+            "type": "string",
+            "title": "Home"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "model",
+              "tool"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "download",
+              "shipped",
+              "windows"
+            ],
+            "title": "Source"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "setup",
+                  "asked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/kura__tools__State"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "shipped",
+                  "windows"
+                ]
+              }
+            ],
+            "title": "State"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "removable": {
+            "type": "boolean",
+            "title": "Removable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "purpose",
+          "licence",
+          "maker",
+          "home",
+          "kind",
+          "source",
+          "when",
+          "size",
+          "state",
+          "done",
+          "problem",
+          "removable"
+        ],
+        "title": "UsedTool",
+        "description": "Something Kura uses, for Settings > AI and tools: an AI model or a tool, what it's for,\nwho makes it, its official page, and how it stands on this PC."
       },
       "ValidationError": {
         "properties": {

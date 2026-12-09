@@ -1,9 +1,9 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Pencil, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { TitleKind, TitleStatus } from "@/lib/engine";
+import type { TitleKind, TitleLink, TitleStatus } from "@/lib/engine";
 import { clockLength } from "@/lib/format";
-import { openAniListPage, openTmdbPage } from "@/lib/links";
+import { openAniListPage, openLink, openTmdbPage } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
 /** A synopsis, its paragraphs kept: a long one shows its start, and all of it on asking. */
@@ -69,17 +69,21 @@ export function Facts({ facts }: { facts: [string, ReactNode][] }) {
   );
 }
 
-/** Where to read more of it: its pages on AniList and TMDB, in the browser. */
+/** Where to read more of it, each in the browser: its pages on AniList and TMDB, then the links
+ * the owner keeps with it, in their order, and (on a title's own page) a way to change them. */
 export function ElsewhereLinks(props: {
   anilistId: number | null;
   tmdbType?: "tv" | "movie" | null;
   tmdbId?: number | null;
+  links?: TitleLink[];
+  onEdit?: () => void;
+  className?: string;
 }) {
-  const { anilistId } = props;
+  const { anilistId, links = [], onEdit } = props;
   const tmdb = props.tmdbType && props.tmdbId ? { kind: props.tmdbType, id: props.tmdbId } : null;
-  if (anilistId === null && tmdb === null) return null;
+  if (anilistId === null && tmdb === null && links.length === 0 && !onEdit) return null;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={cn("flex flex-wrap gap-2", props.className)}>
       {anilistId !== null && (
         <Button size="sm" variant="secondary" onClick={() => void openAniListPage(anilistId)}>
           On AniList
@@ -90,6 +94,28 @@ export function ElsewhereLinks(props: {
         <Button size="sm" variant="secondary" onClick={() => void openTmdbPage(tmdb.kind, tmdb.id)}>
           On TMDB
           <ExternalLink size={14} aria-hidden="true" />
+        </Button>
+      )}
+      {links.map((link) => (
+        <Button
+          key={link.url}
+          size="sm"
+          variant="secondary"
+          title={link.url}
+          onClick={() => void openLink(link.url)}
+        >
+          {link.name || link.site}
+          <ExternalLink size={14} aria-hidden="true" />
+        </Button>
+      ))}
+      {onEdit && (
+        <Button size="sm" variant="ghost" onClick={onEdit}>
+          {links.length > 0 ? (
+            <Pencil size={14} aria-hidden="true" />
+          ) : (
+            <Plus size={14} aria-hidden="true" />
+          )}
+          {links.length > 0 ? "Edit links" : "Add a link"}
         </Button>
       )}
     </div>

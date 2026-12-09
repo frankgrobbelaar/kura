@@ -15,7 +15,7 @@ process or updating belongs in the engine. Start with [../../AGENTS.md](../../AG
 | The tray icon, starting with Windows, notifications | `src/tray.rs` |
 | Making the window, light or dark | `src/look.rs` |
 | The shell's own choices (`window.json`) | `src/choices.rs` |
-| Pages opened in the browser (the downloads page) | `src/links.rs` |
+| Pages opened in the browser (the downloads page, TMDB's API page, a title's pages on AniList and TMDB, and the web addresses the window gives: the owner's links and official pages, http and https only) | `src/links.rs` |
 | Windows' dialogs (the folder picker) | `src/dialogs.rs` |
 | Showing a folder or file in Explorer | `src/explorer.rs` |
 | Running console programs without a window | `src/process.rs` |

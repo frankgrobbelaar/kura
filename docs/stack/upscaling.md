@@ -17,6 +17,10 @@ nothing stretched or cropped. [kura/core/convert.py](../../engine/src/kura/core/
 the ffmpeg commands. On another PC, a way that doesn't run there gives way to the next one down
 and a slow one is said to be slow, with that PC's own times: [hardware.md](hardware.md).
 
+Real-ESRGAN's model and Anime4K's shaders come inside Kura (`engine/src/kura/assets`), so nothing
+is downloaded for them. Settings › AI and tools lists both, with what each is for, who makes it,
+its licence and its official page (`SHIPPED` in `kura/tools.py`).
+
 ## The AI model: ONNX Runtime with DirectML
 
 `onnxruntime-directml` (MIT, Microsoft) runs `realesr-animevideov3.onnx` on the graphics card

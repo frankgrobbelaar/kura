@@ -36,6 +36,7 @@ import {
 import { updateStatus, useInstallUpdate, useReadyUpdate } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import { AboutPanel, PcPanel } from "./about-panel";
+import { AiAndTools } from "./ai-and-tools";
 import { BackupsPanel } from "./backups-panel";
 import { ExportPanel } from "./export-panel";
 import { Panel } from "./panel";
@@ -46,6 +47,7 @@ const SECTIONS = [
   { key: "libraries", label: "Libraries" },
   { key: "standard", label: "Standard" },
   { key: "titles", label: "Titles and artwork" },
+  { key: "ai", label: "AI and tools" },
   { key: "data", label: "Your data" },
   { key: "updates", label: "Updates" },
   { key: "about", label: "About" },
@@ -53,7 +55,8 @@ const SECTIONS = [
 
 type Section = (typeof SECTIONS)[number]["key"];
 
-/** Settings: everything chosen in setup, Kura's data, updates and what Kura is made of. */
+/** Settings: everything chosen in setup, the AI models and tools Kura uses, Kura's data, updates
+ * and what Kura is made of. */
 export function SettingsPage() {
   const { section } = useParams();
   const folders = useFolders();
@@ -110,6 +113,8 @@ function Content({ section }: { section: Section }) {
       return <Standard />;
     case "titles":
       return <Titles />;
+    case "ai":
+      return <AiAndTools />;
     case "data":
       return <YourData />;
     case "updates":

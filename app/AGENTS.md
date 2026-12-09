@@ -37,6 +37,16 @@ and [../CLAUDE.md](../CLAUDE.md).
   "On AniList" / "On TMDB" come from `components/about.tsx`; the shell opens those pages by
   number (`lib/links.ts`), as the window can't open addresses itself. Panels with a heading are
   `components/panel.tsx`.
+- A title's About ends with "On AniList" and "On TMDB", then the links the owner keeps with it,
+  in their order, each named as the owner named it or by its site, and "Edit links" ("Add a
+  link" while it has none), which opens Links (`features/title/links-dialog.tsx`): a name and an
+  address a row, an address without its scheme taken to be https, an empty row dropped, and one
+  that isn't a web address saying so under it. Links open through the shell's `open_link`
+  (`openLink` in `lib/links.ts`), which opens nothing but http and https.
+- Settings › AI and tools (`features/settings/ai-and-tools.tsx`) lists everything Kura uses
+  (`useUsedTools`): the AI models, then the tools, each with what it's for, when it comes, who
+  makes it, its licence and official page, its size and whether it's on this PC, by shape. What
+  isn't can come down there; a model fetched when asked can come off again (`useRemoveTool`).
 - Wherever a video file shows, its row's "More" menu (`components/ui/menu.tsx`, Radix's dropdown)
   has "Show in folder" and "Copy path" (`components/file-actions.tsx`), with a line under the row
   saying how that went; deleting sits last, apart, as "Delete…". A title's videos and episodes

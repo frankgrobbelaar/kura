@@ -64,6 +64,76 @@ class Download:
     # what needs it.
     when: Literal["setup", "asked"] = "setup"
     files: tuple[File, ...] = ()
+    kind: Literal["model", "tool"] = "tool"  # an AI model, or a program Kura works with
+    maker: str = ""  # who makes it, where Settings > AI and tools names them: "OpenAI"
+
+
+@dataclass(frozen=True)
+class Shipped:
+    """An AI model that comes inside Kura (kura/assets): nothing to download."""
+
+    id: str
+    name: str
+    version: str
+    purpose: str
+    licence: str
+    home: str  # its official page
+    maker: str
+    file: str  # its file in kura/assets
+
+    def size(self) -> int:
+        try:
+            return (ASSETS / self.file).stat().st_size
+        except OSError:
+            return 0
+
+
+ASSETS = Path(__file__).parent / "assets"
+
+# What comes inside Kura, beside what it downloads (kura/assets/README.md says how each was made),
+# for Settings > AI and tools.
+SHIPPED: tuple[Shipped, ...] = (
+    Shipped(
+        id="real-esrgan",
+        name="Real-ESRGAN anime video",
+        version="v3",
+        purpose=(
+            "Sharpens SD episodes as they convert. It redraws each frame four times bigger, "
+            "keeping lines clean and colours flat, and Kura brings the result down to your "
+            "standard."
+        ),
+        licence="BSD-3-Clause",
+        home="https://github.com/xinntao/Real-ESRGAN",
+        maker="Xintao Wang",
+        file="realesr-animevideov3.onnx",
+    ),
+    Shipped(
+        id="anime4k",
+        name="Anime4K",
+        version="Mode A (HQ)",
+        purpose=(
+            "Sharpens 720p episodes as they convert, quickly: small networks written as shaders, "
+            "run on the graphics card as each frame goes by."
+        ),
+        licence="MIT",
+        home="https://github.com/bloc97/Anime4K",
+        maker="bloc97",
+        file="anime4k-mode-a-hq.glsl",
+    ),
+    Shipped(
+        id="speech-detector",
+        name="pyannote segmentation",
+        version="3.0",
+        purpose=(
+            "Hears where people are speaking, over music and noise too, so each subtitle starts "
+            "as the words do and doesn't linger after them."
+        ),
+        licence="MIT",
+        home="https://huggingface.co/pyannote/segmentation-3.0",
+        maker="pyannote",
+        file="pyannote-segmentation-3.0.onnx",
+    ),
+)
 
 
 def manifest() -> tuple[Download, ...]:
@@ -122,6 +192,14 @@ class _DroppedError(Exception):
     """The connection failed partway through a download."""
 
 
+class ToolNeededError(Exception):
+    """A tool Kura needs itself, which stays on the PC: the sentence says why."""
+
+
+class ToolBusyError(Exception):
+    """A tool in use, or still coming down, which can't come off the PC just now."""
+
+
 class Tools:
     """Kura's downloaded tools: which are ready, fetching the rest, and where each program is."""
 
@@ -175,6 +253,42 @@ class Tools:
             if folder is not None and (folder / name).is_file():
                 return folder / name
         return None
+
+    def remove(self, tool: str) -> None:
+        """Takes a model fetched when asked off this PC, to free its room: it comes down again
+        the next time it's needed. What Kura needs itself (ffmpeg) stays, as does a development
+        copy, and a model in use or still coming down."""
+        item = self._items[tool]  # KeyError: not one of Kura's downloads
+        if item.when != "asked":
+            raise ToolNeededError(
+                f"Kura needs {item.name} itself, so it stays. It's fetched again if it ever breaks."
+            )
+        if self._override(item) is not None:
+            raise ToolNeededError(f"{item.name} here is a copy Kura was pointed at, so it stays.")
+        folder = self._folder(item)
+        aside = folder.with_name(f"{folder.name}.removing")
+        shutil.rmtree(aside, ignore_errors=True)  # what an earlier removal left, if anything
+        # Under the lock, so no download starts while it goes. Moved aside first, which Windows
+        # refuses while a file in it is open: one in use stays whole, and one moved aside is never
+        # half there.
+        with self._lock:
+            running = self._threads.get(tool)
+            coming = self._progress.get(tool)
+            if (running and running.is_alive()) or (
+                coming and coming.state in ("downloading", "unpacking")
+            ):
+                raise ToolBusyError(f"{item.name} is still coming down. Remove it once it's here.")
+            if not folder.exists():
+                return
+            try:
+                folder.rename(aside)
+            except OSError as error:
+                raise ToolBusyError(
+                    f"Kura is using {item.name} right now. Remove it once it's done."
+                ) from error
+            self._progress.pop(tool, None)
+        shutil.rmtree(aside, ignore_errors=True)
+        log.info("%s was taken off this PC, to be fetched again when it's needed", item.name)
 
     def broken(self, tool: str) -> None:
         """A tool that stopped working goes back to missing, so it can be downloaded again.

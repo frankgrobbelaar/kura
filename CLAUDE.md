@@ -188,6 +188,21 @@ Everything decided so far. Don't ask again; change only with the owner.
   first" opens it in that order), with **Coming up** under the series' heading (at the top in an
   order that looks across types). Titles and franchises sit in the Library; the scan and
   subtitles for the whole library sit in Home.
+- **Links** (the owner, 2026-12-09, for Maku and Kura: "the ability to add some links to the
+  library items"): a title's About ends with its pages on AniList and TMDB and the owner's own
+  links after them, in their order, each opened in the browser; "Edit links" ("Add a link" while
+  there are none) opens Links, a name and a web address a row. https:// goes in front of an
+  address without a scheme, a link without a name is called by its site, and only http and https
+  addresses are kept and opened (the shell's `open_link`), 20 a title at most. They're in the
+  export (`links.csv`).
+- **AI and tools** in Settings (the owner, 2026-12-09: "add all the AI models in a new section,
+  so we can see all that has been downloaded and not downloaded", "explaining nicely what they
+  are used for", "add the official links as well"): everything Kura uses, AI models then tools,
+  each with what it's for, when it comes, who makes it, its licence, official page and size, and
+  whether it's on this PC. The upscalers and pyannote come with Kura (`SHIPPED` in
+  `kura/tools.py`); a speech model can come down there, or off again (not while subtitles that
+  need it wait in the queue); ffmpeg stays. A model or tool Kura takes on joins it in the same
+  commit, as it joins "The AI inside".
 - Picture: crisp and clean; 720p or 1080p are both fine. **Every** file goes to the library standard,
   even 720p to 720p; a file already exactly at the standard is only renamed.
 - The standard is chosen on Convert as in Settings, the estimates following at once (the owner,
@@ -422,7 +437,10 @@ Everything decided so far. Don't ask again; change only with the owner.
   [Kura 1.0](https://claude.ai/artifact/7WBdCUmEhNuGVqpdpa3BKZ) (its screens as built, from the
   tests, with made-up titles), and
   [Kura Detail Options](https://claude.ai/artifact/6rp1m1fFNX5SmEKhDhgt7F) (the side sheet as it
-  was and three ways instead, B, a card with its picture, chosen).
+  was and three ways instead, B, a card with its picture, chosen), and, shared with Maku,
+  [Maku and Kura links](https://claude.ai/artifact/ArD2gKr2YGPUxMt827BNsA) ("That looks good")
+  and [AI and tools in Settings](https://claude.ai/artifact/Tr6m7Cir1J6Nk9aTfiuNrj) ("the
+  settings look good, build them"), both 2026-12-09.
   Snapshots in [docs/design/](docs/design/), each canvas's as it changes (the owner, 2026-10-15:
   "Make sure to add the designs to the docs").
 

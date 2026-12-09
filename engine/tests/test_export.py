@@ -43,6 +43,7 @@ def test_export_writes_one_zip_with_the_database_settings_and_manifest(
             "changes.csv",
             "kura.db",
             "library.csv",
+            "links.csv",
             "manifest.json",
             "settings.json",
         ]

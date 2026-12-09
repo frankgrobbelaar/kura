@@ -404,4 +404,14 @@ MIGRATIONS: Final[tuple[str, ...]] = (
     UPDATE files SET identified_at = NULL
         WHERE matched IN ('none', 'unsure') AND pinned = 0;
     """,
+    # 31. The links the owner keeps with a title (kura/links.py).
+    """
+    CREATE TABLE title_links (
+        title_id INTEGER NOT NULL REFERENCES titles (id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,  -- the owner's order, from 0
+        name     TEXT NOT NULL,     -- as the owner named it; '' for its site's own
+        url      TEXT NOT NULL,     -- a web address, http or https (kura/core/links.py)
+        PRIMARY KEY (title_id, position)
+    ) STRICT;
+    """,
 )

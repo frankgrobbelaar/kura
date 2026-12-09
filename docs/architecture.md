@@ -92,6 +92,7 @@ kura/
   watch.py        keeping the library current while Kura is open: watching, refreshing
   probe.py        running ffprobe on one file
   tools.py        downloading what downloads.json lists: ffmpeg, and the speech models when asked
+                  (and taking one off again); what comes inside Kura, for Settings > AI and tools
   tidy.py         tidying up: the plan that files the library for Plex, applied and undone
   changes.py      applying and undoing plans (tidy-ups, a converted file's replacement), journaled
   convert.py      converting one file, checked, then in its original's place
@@ -114,6 +115,7 @@ kura/
   history.py      what Kura did, newest first: tidy-ups, conversions, subtitles made and scans
   search.py       the library searched from the title bar: anime, episodes and videos
   player.py       playing a video inside the window: tickets, the stream, subtitles copied out
+  links.py        the links the owner keeps with each title, in their order
   web.py          asking web services for JSON: timeouts, rate limits, errors in words
   anilist.py      AniList: which anime a file is
   tmdb.py         TMDB: episode lists, titles and artwork, with the owner's key
