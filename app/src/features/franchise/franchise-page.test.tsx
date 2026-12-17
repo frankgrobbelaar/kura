@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShelfCard } from "@/components/title-card";
@@ -198,6 +198,25 @@ describe("FranchisePage", () => {
 
     expect(await screen.findByText("3 titles · most missing first")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  it("keeps the order picked, for every franchise's page", async () => {
+    const fetch = fakeEngine({
+      "/franchises/7": DRAGON_BALL_FRANCHISE,
+      "/franchises/8": franchiseOf([DBZ]),
+    });
+    const asked = (ending: string) =>
+      fetch.mock.calls.some(([input]) => String(input).endsWith(ending));
+    renderWithEngine(<FranchisePage />, "/franchises/7");
+    (await screen.findByRole("radio", { name: "Name" })).click();
+    await waitFor(() => expect(asked("/franchises/7?sort=name")).toBe(true));
+    cleanup();
+
+    renderWithEngine(<FranchisePage />, "/franchises/8");
+
+    expect(await screen.findByRole("radio", { name: "Name" })).toBeChecked();
+    expect(asked("/franchises/8?sort=name")).toBe(true);
+    expect(asked("/franchises/8?sort=released")).toBe(false);
   });
 
   it("sorts by name too, and leads to each title", async () => {

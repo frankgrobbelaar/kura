@@ -188,6 +188,13 @@ Everything decided so far. Don't ask again; change only with the owner.
   first" opens it in that order), with **Coming up** under the series' heading (at the top in an
   order that looks across types). Titles and franchises sit in the Library; the scan and
   subtitles for the whole library sit in Home.
+- **Pages as they were left** (the owner, 2026-12-17, for Kura as for Maku: "maintain library
+  sort when navigating", "maintain episode scroll when navigating"): the Library and the
+  franchises' pages keep the order picked last, however they're opened and after a restart (an
+  address's own order first, as Home's "Most missing first"). While Kura is open, going back to a
+  page finds it where it was scrolled, and a title on the season picked with its list where it
+  was; with none picked, a title opens on the season of the video Continue watching would play,
+  that video in view.
 - **Links** (the owner, 2026-12-09, for Maku and Kura: "the ability to add some links to the
   library items"): a title's About ends with its pages on AniList and TMDB and the owner's own
   links after them, in their order, each opened in the browser; "Edit links" ("Add a link" while

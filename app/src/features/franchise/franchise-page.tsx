@@ -6,7 +6,7 @@ import { EngineProblem } from "@/components/engine-problem";
 import { Poster } from "@/components/poster";
 import { NoMatches, SearchField, useAddressSearch } from "@/components/search-field";
 import { CardsSkeleton, HeaderSkeleton, ListHeadSkeleton, Loading } from "@/components/skeleton";
-import { SortControl } from "@/components/sort-control";
+import { keepSort, keptSort, SortControl } from "@/components/sort-control";
 import { StatusShape } from "@/components/status";
 import { TitleCard } from "@/components/title-card";
 import { byKind, CardGrid, groupsByType, orderWords, together } from "@/components/title-groups";
@@ -30,6 +30,7 @@ import {
   useFranchiseMissing,
   useTitleAbout,
 } from "@/lib/engine";
+import { useKeptScroll } from "@/lib/kept";
 import { kindCount, kindWord } from "@/lib/kinds";
 import { matches } from "@/lib/search";
 import { share } from "@/lib/share";
@@ -44,11 +45,16 @@ type Shelved =
  * owner picks another order, each leading to its own page. "Missing titles" puts in among them
  * the ones AniList ties to the franchise that the library has no part of. The address keeps
  * whether they're in (`?missing`, as a title's own "Missing titles" leads here) and the search,
- * so going back to the page finds it as it was left. */
+ * and the order picked is kept for every franchise's page, so going back to the page finds it
+ * as it was left, where it was scrolled. */
 export function FranchisePage() {
   const { id } = useParams();
   const [address, setAddress] = useSearchParams();
-  const [sort, setSort] = useState<TitleSort>("released");
+  const [sort, setSortNow] = useState<TitleSort>(() => keptSort("franchise"));
+  const setSort = (next: TitleSort) => {
+    keepSort("franchise", next);
+    setSortNow(next);
+  };
   const [query, setQuery] = useAddressSearch();
   const whole = address.has("missing");
   const setWhole = (on: boolean) =>
@@ -63,6 +69,7 @@ export function FranchisePage() {
     );
   const franchise = useFranchise(Number(id), sort);
   const missing = useFranchiseMissing(Number(id));
+  useKeptScroll(`${sort} ${query} ${whole}`, franchise.data !== undefined && !missing.isPending);
   // A title the library lacks, opened to say what AniList knows of it.
   const [opened, setOpened] = useState<MissingTitle | null>(null);
 
