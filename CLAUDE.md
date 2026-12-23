@@ -642,13 +642,14 @@ Everything decided so far. Don't ask again; change only with the owner.
     and the videos that didn't play, with TMDB's pictures from episodes kept on their rows: done.
 
 Licences, all settled (the owner, 2026-10-14). ffmpeg: Kura doesn't ship it; the first run
-downloads an LGPL build (LGPL-2.1-or-later) from the source `engine/src/kura/downloads.json`
-names, with its licence, as the installer's first page lists it. AniList: its API is free for
-non-commercial use within its rate limit, and Kura keeps to it (one client the engine shares, which
-waits when AniList says the minute's requests are spent; the franchise look-ups ask about 12 a
-minute). TMDB's terms are met in the app: its credit line with its logo, in Settings (About, and
-Titles and artwork). Real-ESRGAN's model (BSD-3-Clause) and Anime4K's shaders (MIT) are in
-`engine/src/kura/assets` with their licences, which the notices carry.
+downloads an LGPL build (LGPL-3.0-or-later: BtbN builds with version 3) from the source
+`engine/src/kura/downloads.json` names, with its licence, as the installer's first page lists it.
+AniList: its API is free for non-commercial use within its rate limit, and Kura keeps to it (one
+client the engine shares, which waits when AniList says the minute's requests are spent; the
+franchise look-ups ask about 12 a minute). TMDB's terms are met in the app: its credit line with
+its logo, in Settings (About, and Titles and artwork). Real-ESRGAN's model (BSD-3-Clause) and
+Anime4K's shaders (MIT) are in `engine/src/kura/assets` with their licences, which the notices
+carry.
 
 Build each screen to its board in [docs/design/](docs/design/), with its empty, error and recovery
 states.
