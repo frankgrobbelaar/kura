@@ -13,7 +13,8 @@ from kura import credentials, franchises, titles
 from kura.anilist import API as ANILIST
 from kura.anilist import AniList
 from kura.config import DataPaths
-from kura.core.catalog import Anime, TitleKind
+from kura.core.catalog import Anime, Related, TitleKind
+from kura.identify import save_links
 from kura.web import Service
 from tests.fake_web import Asked, FakeWeb, reply
 from tests.services import internet
@@ -37,6 +38,23 @@ def bebop(paths: DataPaths, conn: sqlite3.Connection, root: Path) -> sqlite3.Con
     library(conn, root, ["Movies/Cowboy Bebop - The Movie (2001).mkv"], minutes=115)
     identify(paths, conn, internet())
     return conn
+
+
+def a_film(number: int, title: str, *related: Related) -> Anime:
+    return Anime(
+        id=number,
+        title=title,
+        titles=(title,),
+        kind=TitleKind.MOVIE,
+        episodes=1,
+        minutes=90,
+        start=None,
+        end=None,
+        airing=False,
+        next_episode=None,
+        cover=None,
+        related=related,
+    )
 
 
 def asked_about(web: FakeWeb) -> list[int]:
@@ -207,3 +225,40 @@ def test_whats_looked_up_past_the_library_ties_none_of_its_franchises_together(
     names = [entry.name for entry in rest_of_bebop(bebop).titles]
     assert "A Crossover Special" in names
     assert not [name for name in names if "ONE PIECE" in name.upper()]  # One Piece isn't Bebop's
+
+
+# Pokémon on AniList: its first series, the fourth that TMDB has as the show's seasons 10 to 13,
+# and a film of that one.
+POKEMON, DIAMOND_AND_PEARL, DARKRAI = 527, 1565, 2847
+
+
+@pytest.mark.parametrize(
+    ("series", "started", "together"),
+    [
+        ("Pokémon the Series: Diamond and Pearl", date(2006, 9, 28), True),
+        ("Pokémon Mystery Dungeon", date(2007, 9, 9), False),  # no season of the show's
+        ("Death Note", date(2006, 9, 28), False),  # another show, begun that day
+    ],
+)
+def test_a_film_of_a_series_tmdb_has_as_a_shows_later_seasons_is_in_its_franchise(
+    conn: sqlite3.Connection, root: Path, series: str, started: date, together: bool
+):
+    library(conn, root, ["Pokemon - S10E01.mkv", "The Rise of Darkrai (2007).mkv"])
+    with conn:
+        conn.execute(
+            """INSERT INTO titles (id, kind, name, tmdb_type, tmdb_id, anilist_id) VALUES
+               (1, 'series', 'Pokémon', 'tv', 60572, ?),
+               (2, 'movie', 'Pokémon: The Rise of Darkrai', 'movie', 34067, ?)""",
+            (POKEMON, DARKRAI),
+        )
+        conn.execute(
+            """INSERT INTO episodes (title_id, season, number, aired)
+               VALUES (1, 1, 1, '1997-04-01'), (1, 10, 1, '2006-09-28')"""
+        )
+        conn.execute("UPDATE files SET title_id = id, matched = 'sure'")
+    parent = Related(DIAMOND_AND_PEARL, "PARENT", TitleKind.SERIES, series, started)
+
+    save_links(conn, a_film(DARKRAI, "Pokémon: The Rise of Darkrai", parent))
+
+    shelf = [{t.id for t in f.titles} for f in titles.franchises(conn, NOW.date())]
+    assert shelf == ([{1, 2}] if together else [{1}, {2}])

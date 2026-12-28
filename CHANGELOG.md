@@ -41,8 +41,8 @@ shows these notes when it offers the update.
 
 ### Fixed
 - Tidy up took the parts of a special or an episode for copies of each other, and would have set
-  all but one of them aside. So it did with a film's when their names had more after "CD1" and "CD2",
-  or said "Part One" and "Part Two".
+  all but one of them aside. So it did with a film's when their names had more after "CD1" and
+  "CD2", or said "Part One" and "Part Two".
 - When Tidy up can't tell whether a file is a copy of another or a different part of it, both stay
   where they are, and it says so. The one it would keep may be the shorter, say.
 - A name with an accent ("Pokémon (1997)") found nothing on AniList, and does now.
@@ -55,6 +55,8 @@ shows these notes when it offers the update.
   not only the first.
 - Two shows' folders called the same ("First Season"), and two films' disc titles, are no longer
   looked up as one.
+- The films of a long show's later series ("Pokémon: The Rise of Darkrai") are in the show's
+  franchise in the Library, no longer one by one beside it.
 - Films of one series whose names differ by a number are no longer taken for each other, nor
   numbered films in a folder of films for a series' episodes.
 - Without a TMDB key, a later season's episodes ("S05E06") no longer go in among the first

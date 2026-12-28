@@ -277,7 +277,9 @@ Everything decided so far. Don't ask again; change only with the owner.
   still to come, so a new one ("now there is a new Dragon Ball Super: Beerus out") appears by
   itself. Which titles make a franchise in the Library doesn't change with what's looked up:
   only the
-  links of entries the library holds tie titles together, as before.
+  links of entries the library holds tie titles together, as before. A series TMDB keeps as a
+  show's later seasons (Pokémon Diamond and Pearl) is held with that show, so its films are in the
+  show's franchise.
 - Everything says what it is (the owner, 2026-10-11): TV series, movie, OVA or special, as a word
   on its card, title page, review and report (status keeps the shapes), with counts by kind
   ("TV · 26 episodes · 2 OVAs · 1 movie"). Specials and OVAs are listed apart from missing

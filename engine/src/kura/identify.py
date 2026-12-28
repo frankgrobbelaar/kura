@@ -32,6 +32,7 @@ from kura.cache import Cache
 from kura.config import DataPaths
 from kura.core.catalog import Anime, Film, Hit, Show, TitleKind, TmdbRef, tmdb_only
 from kura.core.folders import list_number
+from kura.core.franchise import STORY
 from kura.core.identify import (
     CLEAR,
     FILM_LENGTH,
@@ -1426,13 +1427,40 @@ def save_links(conn: sqlite3.Connection, entry: Anime) -> None:
 
 
 def write_links(conn: sqlite3.Connection, entry: Anime) -> None:
-    """`save_links`, within the caller's transaction."""
+    """`save_links`, within the caller's transaction. An entry of a series that a show of the
+    library's holds as seasons of its own is one of that show's too."""
+    links = [(related.id, related.relation) for related in entry.related]
+    links += [(show, "PARENT") for show in _shows_of_its_series(conn, entry)]
     conn.execute("DELETE FROM anilist_links WHERE anilist_id = ?", (entry.id,))
     conn.executemany(
         """INSERT OR IGNORE INTO anilist_links (anilist_id, related_id, relation)
            VALUES (?, ?, ?)""",
-        [(entry.id, related.id, related.relation) for related in entry.related],
+        [(entry.id, *link) for link in links],
     )
+
+
+def _shows_of_its_series(conn: sqlite3.Connection, entry: Anime) -> list[int]:
+    """The library's shows, by the entries they were found by, that hold a series AniList ties an
+    entry to: "Pokémon: The Rise of Darkrai" is of Pokémon Diamond and Pearl, which TMDB has as
+    Pokémon's from season 10 on. Its name starts with such a show's, and its first day is one of
+    the show's episodes'."""
+    shows = conn.execute(
+        """SELECT id, name, anilist_id FROM titles
+           WHERE tmdb_type = 'tv' AND kind = 'series' AND anilist_id IS NOT NULL
+             AND anilist_id != ?""",
+        (entry.id,),
+    ).fetchall()
+    found: list[int] = []
+    for related in entry.related:
+        day = related.start
+        if related.kind is not TitleKind.SERIES or related.relation not in STORY or day is None:
+            continue
+        for row in shows:
+            show = show_of(conn, row["id"]) if after_name(related.title, row["name"]) else None
+            listed = show_episodes(show) if show is not None else ()
+            if any(each.aired is not None and same_day(each.aired, day) for each in listed):
+                found.append(row["anilist_id"])
+    return found
 
 
 def identify_again(conn: sqlite3.Connection) -> int:

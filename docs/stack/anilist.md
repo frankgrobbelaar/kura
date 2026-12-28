@@ -44,7 +44,10 @@ in the cache, so answers kept from before aren't read for fields they don't have
 movie, OVA an OVA, SPECIAL and MUSIC a special. Relations to manga and novels are dropped. The
 relations of every entry the library matched are kept (`anilist_links`), and they tie franchises
 together: sequels, prequels, alternative versions, films and side stories do, crossovers
-(`CHARACTER`) and loose links (`OTHER`) don't.
+(`CHARACTER`) and loose links (`OTHER`) don't. AniList ties a film to the series of its day, which
+TMDB may keep as a show's later seasons (Pokémon Diamond and Pearl is its Pokémon from season 10
+on). The film is tied to that show as well, when the series' name starts with the show's and its
+first day is one of the show's episodes' (`write_links` in kura/identify.py).
 
 ## The rest of a franchise
 
