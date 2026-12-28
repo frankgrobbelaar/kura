@@ -53,6 +53,7 @@ from kura.core.plan import (
 from kura.core.report import GAP_ANALYSIS_FILE
 from kura.preferences import names_kept
 from kura.reports import write_reports
+from kura.titles import pieces
 
 type Category = Literal["rename", "mixed", "duplicate"]
 
@@ -513,7 +514,7 @@ def _videos(conn: sqlite3.Connection) -> tuple[list[_Video], list[tuple[Path, st
            WHERE f.gone_at IS NULL AND f.matched = 'sure'
            ORDER BY f.path"""  # noqa: S608 - only Kura's own SQL goes in
     ).fetchall()
-    parted = _films_in_parts(rows)
+    parts = _film_parts(rows) | pieces(conn)
     # Copies whose English waits to go into the one kept: they stay till it's in.
     giving = {
         row[0]
@@ -533,7 +534,7 @@ def _videos(conn: sqlite3.Connection) -> tuple[list[_Video], list[tuple[Path, st
         if not connected[row["root"]]:
             skipped.append((Path(row["path"]), "Its library folder isn't connected"))
             continue
-        identity = _identity(row, names, parted)
+        identity = _identity(row, names, parts.get(row["id"]))
         if row["id"] in giving:
             skipped.append((Path(row["path"]), "Its English goes into the copy kept first"))
             continue
@@ -577,10 +578,9 @@ def _videos(conn: sqlite3.Connection) -> tuple[list[_Video], list[tuple[Path, st
 
 
 def _identity(
-    row: sqlite3.Row, names: dict[tuple[int, int, int], str], parted: set[int]
+    row: sqlite3.Row, names: dict[tuple[int, int, int], str], part: int | None
 ) -> Identity | None:
     if _is_movie(row):
-        part = _part(row) if row["title_id"] in parted else None
         return MovieOf(row["name"], row["year"], part=part, title_id=row["title_id"])
     if row["season"] is None or row["episode"] is None:
         return None  # a special or extra Kura couldn't number
@@ -591,6 +591,7 @@ def _identity(
         episode=row["episode"],
         last_episode=row["episode_end"],
         title=names.get((row["title_id"], row["season"], row["episode"])),
+        part=part,
         title_id=row["title_id"],
     )
 
@@ -599,18 +600,20 @@ def _is_movie(row: sqlite3.Row) -> bool:
     return row["kind"] == "movie" or row["tmdb_type"] == "movie"
 
 
-def _part(row: sqlite3.Row) -> int | None:
-    return film_part(PureWindowsPath(row["path"]).stem)
-
-
-def _films_in_parts(rows: Iterable[sqlite3.Row]) -> set[int]:
-    """The films whose files are its parts (CD1, CD2): two part numbers at least. One file named
-    "Part 2" is a whole film, named so."""
-    parts: dict[int, set[int]] = {}
+def _film_parts(rows: Iterable[sqlite3.Row]) -> dict[int, int]:
+    """Which part of its film each file is, by its id, for the films whose files are its parts
+    (CD1, CD2): two part numbers at least. One file named "Part 2" is a whole film, named so."""
+    films: dict[int, dict[int, int]] = {}
     for row in rows:
-        if _is_movie(row) and (part := _part(row)) is not None:
-            parts.setdefault(row["title_id"], set()).add(part)
-    return {title for title, numbers in parts.items() if len(numbers) > 1}
+        part = film_part(PureWindowsPath(row["path"])) if _is_movie(row) else None
+        if part is not None:
+            films.setdefault(row["title_id"], {})[row["id"]] = part
+    return {
+        file_id: part
+        for parts in films.values()
+        if len(set(parts.values())) > 1
+        for file_id, part in parts.items()
+    }
 
 
 def _mixed_folders(conn: sqlite3.Connection) -> set[str]:

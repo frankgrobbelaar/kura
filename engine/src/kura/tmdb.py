@@ -55,11 +55,13 @@ class Tmdb:
 
     def alternative_titles(self, media: Literal["tv", "movie"], item_id: int) -> list[str]:
         """The other names TMDB knows a show or film by: in other languages, other spellings.
-        An answer is kept for a week."""
+        None if it's gone. An answer is kept for a week."""
         key = f"tmdb names {media} {item_id}"
         answer = self._cache.get(key, 7 * DAY) if self._cache else None
         if answer is None:
-            answer = self._get(f"/{media}/{item_id}/alternative_titles")
+            answer = self._there(f"/{media}/{item_id}/alternative_titles")
+            if answer is None:
+                return []
             if self._cache:
                 self._cache.put(key, answer)
         return catalog.alternative_titles(answer)
@@ -79,12 +81,9 @@ class Tmdb:
 
     def show(self, show_id: int) -> Show | None:
         """A show with every episode of every season, specials included, or None if it's gone."""
-        try:
-            details = self._get(f"/tv/{show_id}")
-        except WebError as error:
-            if error.status == 404:
-                return None
-            raise
+        details = self._there(f"/tv/{show_id}")
+        if details is None:
+            return None
         numbers = catalog.season_numbers(details)
         merged: dict[str, object] = dict(details)
         for start in range(0, len(numbers), _APPENDED):
@@ -96,17 +95,36 @@ class Tmdb:
             )
         return catalog.show(merged)
 
+    def season_names(self, show_id: int) -> dict[int, str]:
+        """What a show's seasons are called, by number ("Season 1" where TMDB has no name for
+        one), or nothing if the show is gone. An answer is kept for a week."""
+        key = f"tmdb seasons {show_id}"
+        answer = self._cache.get(key, 7 * DAY) if self._cache else None
+        if answer is None:
+            answer = self._there(f"/tv/{show_id}")
+            if answer is None:
+                return {}
+            if self._cache:
+                self._cache.put(key, answer)
+        return catalog.season_names(answer)
+
     def film(self, movie_id: int) -> Film | None:
-        try:
-            return catalog.film(self._get(f"/movie/{movie_id}"))
-        except WebError as error:
-            if error.status == 404:
-                return None
-            raise
+        """A film, or None if it's gone."""
+        details = self._there(f"/movie/{movie_id}")
+        return catalog.film(details) if details is not None else None
 
     def poster(self, path: str, size: str = "w342") -> bytes:
         """A poster or other picture from TMDB's image server; `path` comes from a show or film."""
         return self._service.raw(f"{IMAGES}/{size}{path}")
+
+    def _there(self, path: str) -> Json | None:
+        """What TMDB has at an address, or None when that's gone."""
+        try:
+            return self._get(path)
+        except WebError as error:
+            if error.status == 404:
+                return None
+            raise
 
     def _get(self, path: str, options: dict[str, str] | None = None) -> Json:
         query = dict(options or {})

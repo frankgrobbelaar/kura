@@ -1,9 +1,11 @@
 """Identifying the library, the scan's third stage, with AniList and TMDB stood in for."""
 
 import json
+import shutil
 import sqlite3
+from collections.abc import Callable
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import cast
 
@@ -25,10 +27,12 @@ from kura.identify import (
 from kura.library import find_files, folders, read_file, unread
 from kura.titles import franchises, title
 from kura.tmdb import API as TMDB
+from kura.web import Reply, WebError
 from tests.fake_ffprobe import REPORT
-from tests.fake_web import reply
-from tests.services import DBZ_DETAILS, SAVED, internet
+from tests.fake_web import Asked, FakeWeb, reply
+from tests.services import DBZ_DETAILS, SAVED, internet, tmdb_show
 from tests.shelf import NOW, identify, library
+from tests.tmdb_data import tv_details
 
 COWBOY_BEBOP = json.loads((SAVED / "cowboy-bebop.json").read_text(encoding="utf-8"))
 YOSEATSUME = next(m for m in COWBOY_BEBOP["data"]["Page"]["media"] if m["id"] == 4037)
@@ -265,6 +269,21 @@ def test_a_key_added_later_moves_what_anilist_alone_matched_into_tmdbs_seasons(
     assert sorted(tuple(row) for row in homes) == [(12971, 0), (12971, 1)]
 
 
+def test_a_key_added_later_finds_what_waited_without_it(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    names = ["Pokemon/Season 2/Pokemon - S02E01.mkv", "Movies/The Red Turtle (2016).mp4"]
+    library(conn, root, names, minutes=24)
+    identify(paths, conn, internet(tmdb=False))
+    assert "sure" not in {matched for matched, *_ in placed(conn).values()}
+    credentials.save(paths, "tmdb", "a-test-key")
+
+    assert identify_again(conn) == 2
+    identify(paths, conn, internet())
+
+    assert placed(conn)["Pokemon - S02E01.mkv"] == ("sure", "Pokémon", "series", 2, 1)
+
+
 def test_without_the_key_new_files_join_the_title_their_anime_has(
     paths: DataPaths, conn: sqlite3.Connection, root: Path
 ):
@@ -397,19 +416,19 @@ def test_a_show_only_tmdb_knew_takes_the_anilist_entry_matched_to_it_later(
     assert conn.execute("SELECT anilist_id FROM titles").fetchone()[0] == 813
 
 
-def test_tmdb_turning_the_key_away_leaves_what_anilist_found(
+def test_with_a_key_tmdb_turns_away_titles_wait_and_the_scan_says_why(
     paths: DataPaths, conn: sqlite3.Connection, root: Path
 ):
     credentials.save(paths, "tmdb", "a-test-key")
-    library(conn, root, ["Downloads/Mystery Show - 03.mkv"])
+    library(conn, root, [f"Downloads/{name} Show - 03.mkv" for name in ("Mystery", "Other")])
     web = internet()
     web.answers[f"GET {TMDB}/search/tv"] = reply({"status_message": "Invalid API key"}, 401)
 
     done = identify(paths, conn, web)
 
-    row = conn.execute("SELECT matched, title_id FROM files").fetchone()
-    assert (row["matched"], row["title_id"]) == ("none", None)
-    assert done.note is None
+    assert "TMDB couldn't be asked (TMDB didn't accept the key" in str(done.note)
+    assert (done.sure, done.unsure) == (0, 0)
+    assert {matched for matched, *_ in placed(conn).values()} == {None}
 
 
 def test_a_special_its_shows_list_doesnt_name_is_found_by_its_own_name(
@@ -417,16 +436,47 @@ def test_a_special_its_shows_list_doesnt_name_is_found_by_its_own_name(
 ):
     credentials.save(paths, "tmdb", "a-test-key")
     special = "Cowboy Bebop - Special 07 - Yoseatsume Blues.mkv"  # the release's own count
-    library(conn, root, ["Cowboy Bebop/Cowboy Bebop - 01.mkv", f"Cowboy Bebop/{special}"])
+    second = "Cowboy Bebop - Special 08 - Yoseatsume Blues 2.mkv"
+    names = ("Cowboy Bebop - 01.mkv", special, second)
+    library(conn, root, [f"Cowboy Bebop/{name}" for name in names])
 
     identify(paths, conn, internet())
 
     assert placed(conn) == {
         "Cowboy Bebop - 01.mkv": ("sure", "Cowboy Bebop", "series", 1, 1),
         special: ("sure", "Cowboy Bebop", "series", 0, 2),  # by the day it first aired
+        second: ("unsure", None, None, None, None),  # it has no second
     }
     row = conn.execute("SELECT anilist_id FROM files WHERE path LIKE '%Special 07%'").fetchone()
     assert row["anilist_id"] == 4037
+
+
+def test_a_special_its_shows_list_names_is_no_ovas_of_the_same_name(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    series = next(m for m in COWBOY_BEBOP["data"]["Page"]["media"] if m["id"] == 1)
+    ova: object = {**YOSEATSUME, "title": series["title"], "synonyms": [], "episodes": 6}
+    found: object = {"data": {"Page": {"media": [series, ova]}}}
+    web = internet()
+    web.answers[f"POST {ANILIST}"] = lambda asked: found
+    web.answers[f"GET {TMDB}/tv/30991"] = tmdb_show(
+        tv_details(
+            30991,
+            "Cowboy Bebop",
+            (26,),
+            first_aired=date(1998, 4, 3),
+            specials=3,
+            titles={(0, 2): "Yoseatsume Blues"},
+        )
+    )
+    special = "Cowboy Bebop - Special 03 - Yoseatsume Blues.mkv"
+    library(conn, root, [f"Downloads/{special}"])
+
+    identify(paths, conn, web)
+
+    assert placed(conn) == {special: ("sure", "Cowboy Bebop", "series", 0, 2)}
+    assert conn.execute("SELECT anilist_id FROM files").fetchone()["anilist_id"] == 1
 
 
 def test_a_series_anilist_writes_otherwise_is_asked_for_its_way(
@@ -455,6 +505,22 @@ def test_a_series_anilist_writes_otherwise_is_asked_for_its_way(
     assert searched == ["Dragonball GT", "Dragonball", "dragon ball gt"]
 
 
+def test_a_special_numbered_past_a_shows_episodes_holds_up_none_of_them(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    # It has 26 episodes, and no such special.
+    names = ("Cowboy Bebop - S00E27.mkv", "Cowboy Bebop - S01E01.mkv")
+    library(conn, root, [f"Cowboy Bebop/{name}" for name in names])
+
+    identify(paths, conn, internet())
+
+    assert placed(conn) == {
+        names[0]: ("unsure", None, None, None, None),
+        names[1]: ("sure", "Cowboy Bebop", "series", 1, 1),
+    }
+
+
 def test_extras_are_marked_and_never_looked_up(
     paths: DataPaths, conn: sqlite3.Connection, root: Path
 ):
@@ -479,6 +545,165 @@ def test_offline_the_files_wait_for_the_next_scan(
     assert "Titles wait for the next scan: AniList couldn't be asked" in str(done.note)
     row = conn.execute("SELECT matched, identified_at FROM files").fetchone()
     assert (row["matched"], row["identified_at"]) == (None, None)
+
+
+def _anilist_failing(failure: Reply | WebError, *names: str) -> FakeWeb:
+    """The internet, but AniList answers `failure` to a search for any of these names."""
+    web = internet()
+    answer = cast("Callable[[Asked], object]", web.answers[f"POST {ANILIST}"])
+
+    def failing(asked: Asked) -> object:
+        variables = cast("dict[str, object]", asked.payload["variables"])
+        if str(variables.get("search", "")).casefold() not in names:
+            return answer(asked)
+        if isinstance(failure, WebError):
+            raise failure
+        return failure
+
+    web.answers[f"POST {ANILIST}"] = failing
+    return web
+
+
+def test_when_anilist_goes_away_what_it_told_goes_in(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = ("Cowboy Bebop - 01", "Dragon Ball Z - 001", "Trigun - 01", "A Show Of No Name - 01")
+    library(conn, root, [f"Downloads/{name}.mkv" for name in names])
+    away = _anilist_failing(WebError("Kura couldn't reach AniList."), "dragon ball z", "trigun")
+
+    done = identify(paths, conn, away)
+
+    assert "Titles wait for the next scan: AniList couldn't be asked" in str(done.note)
+    assert (done.sure, done.unsure) == (1, 0)  # nothing's asked of the owner yet
+    now = placed(conn)
+    assert now["Cowboy Bebop - 01.mkv"] == ("sure", "Cowboy Bebop", "series", 1, 1)
+    assert now["Dragon Ball Z - 001.mkv"][0] is None
+
+    done = identify(paths, conn, internet())
+
+    assert (done.sure, done.unsure, done.note) == (1, 2, None)
+    assert placed(conn)["Dragon Ball Z - 001.mkv"] == ("sure", "Dragon Ball Z", "series", 1, 1)
+
+
+def test_a_name_anilist_refuses_holds_up_no_other(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = ("A Show Of No Name - 01", "Cowboy Bebop - 01", "Dragon Ball Z - 001")
+    library(conn, root, [f"Downloads/{name}.mkv" for name in names])
+    refusing = _anilist_failing(reply({"errors": []}, status=400), "cowboy bebop")
+
+    done = identify(paths, conn, refusing)
+
+    assert "AniList couldn't be asked" in str(done.note)
+    assert (done.sure, done.unsure) == (1, 2)
+    now = placed(conn)
+    assert now["Cowboy Bebop - 01.mkv"][0] == "none"  # the owner can say what it is meanwhile
+    assert now["Dragon Ball Z - 001.mkv"] == ("sure", "Dragon Ball Z", "series", 1, 1)
+
+    done = identify(paths, conn, internet())  # the next scan looks it up again
+
+    assert (done.sure, done.unsure, done.note) == (1, 0, None)
+    assert placed(conn)["Cowboy Bebop - 01.mkv"] == ("sure", "Cowboy Bebop", "series", 1, 1)
+
+
+def test_a_show_tmdb_refuses_holds_up_no_other(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = ("Cowboy Bebop - 01", "Dragon Ball Z - 001")
+    library(conn, root, [f"Downloads/{name}.mkv" for name in names])
+    refusing = internet()
+    refusing.answers[f"GET {TMDB}/tv/30991"] = reply({"status_message": "No."}, status=400)
+
+    done = identify(paths, conn, refusing)
+
+    assert "TMDB couldn't be asked" in str(done.note)
+    now = placed(conn)
+    assert now["Cowboy Bebop - 01.mkv"][0] == "unsure"
+    assert now["Dragon Ball Z - 001.mkv"] == ("sure", "Dragon Ball Z", "series", 1, 1)
+    identify(paths, conn, internet())
+    assert placed(conn)["Cowboy Bebop - 01.mkv"] == ("sure", "Cowboy Bebop", "series", 1, 1)
+
+
+def test_what_tmdb_couldnt_be_asked_about_is_looked_up_at_the_next_scan(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    turtle = "The Red Turtle (2016).mp4"  # AniList doesn't list it
+    library(conn, root, ["Downloads/Cowboy Bebop - 01.mkv", f"Movies/{turtle}"], minutes=80)
+    failing = internet()
+
+    def no_answer(asked: Asked) -> object:
+        raise WebError("Kura couldn't reach TMDB.")
+
+    failing.answers[f"GET {TMDB}/search/movie"] = no_answer
+
+    done = identify(paths, conn, failing)
+
+    assert "Titles wait for the next scan: TMDB couldn't be asked" in str(done.note)
+    assert placed(conn)[turtle][0] is None
+
+    identify(paths, conn, internet())
+
+    assert placed(conn)[turtle] == ("sure", "The Red Turtle", "movie", None, None)
+
+
+def test_a_video_that_cant_be_looked_up_again_keeps_its_match(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, ["Downloads/Cowboy Bebop - 01.mkv"])
+    identify(paths, conn, internet())
+    with conn:
+        conn.execute("UPDATE files SET identified_at = NULL")  # as a new version may
+    shutil.rmtree(paths.cache)
+
+    done = identify(
+        paths, conn, _anilist_failing(reply({"errors": []}, status=400), "cowboy bebop")
+    )
+
+    assert done.unsure == 0
+    assert placed(conn)["Cowboy Bebop - 01.mkv"] == ("sure", "Cowboy Bebop", "series", 1, 1)
+
+
+def test_a_special_that_cant_be_looked_up_holds_up_none_of_its_series(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    special = "Cowboy Bebop - Special 07 - Yoseatsume Blues.mkv"
+    library(conn, root, ["Cowboy Bebop/Cowboy Bebop - 01.mkv", f"Cowboy Bebop/{special}"])
+    refusal = reply({"errors": []}, status=400)
+
+    done = identify(paths, conn, _anilist_failing(refusal, "cowboy bebop: yoseatsume blues"))
+
+    assert "AniList couldn't be asked" in str(done.note)
+    assert (done.sure, done.unsure) == (1, 1)
+    assert placed(conn)["Cowboy Bebop - 01.mkv"][0] == "sure"
+    assert placed(conn)[special][0] == "unsure"
+
+    identify(paths, conn, internet())
+
+    assert placed(conn)[special] == ("sure", "Cowboy Bebop", "series", 0, 2)
+
+
+def test_two_series_specials_that_cant_be_looked_up_mean_the_service_is_away(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    shows = ("Cowboy Bebop", "Dragon Ball Z", "My Hero Academia")
+    kinds = ("01", "Special 07 - The Lost Tape")
+    library(conn, root, [f"{show}/{show} - {name}.mkv" for show in shows for name in kinds])
+    unreachable = WebError("Kura couldn't reach AniList.")
+    away = _anilist_failing(unreachable, *(f"{show}: the lost tape".casefold() for show in shows))
+
+    done = identify(paths, conn, away)
+
+    assert "AniList couldn't be asked" in str(done.note)
+    assert (done.sure, done.unsure) == (2, 0)  # nothing's asked of the owner yet
+    now = [placed(conn)[f"{show} - {name}.mkv"][0] for show in shows for name in kinds]
+    assert now == ["sure", None, "sure", None, None, None]
 
 
 def test_a_file_the_owner_placed_is_left_alone(
@@ -596,6 +821,7 @@ def test_the_same_episode_named_two_ways_isnt_a_clash(
         [
             "Dragon Ball Z (1989)/Season 01/05.mkv",
             "Dragon Ball Z (1989)/Dragon Ball Z - S01E05.mkv",
+            "Dragon Ball Z (1989)/Dragon Ball Z - 05.mkv",
         ],
     )
 
@@ -683,8 +909,11 @@ def test_a_season_or_episode_the_show_doesnt_have_is_asked_about(
         owner.choose(conn, file_id, 813, Kind.EPISODE, season=10)
     with pytest.raises(UnplacedError) as no_episode:
         owner.choose(conn, file_id, 813, Kind.EPISODE, episode=40, season=3)
+    with pytest.raises(UnplacedError) as nowhere:
+        owner.choose(conn, file_id, 813, Kind.EPISODE, episode=999)
 
     assert str(no_season.value) == "Which season is it? Dragon Ball Z has seasons 1 to 9."
+    assert str(nowhere.value) == "Which episode is it? Dragon Ball Z has no episode 999."
     assert (
         str(no_episode.value) == "Which episode is it? Season 3 of Dragon Ball Z has 33 episodes."
     )
@@ -712,6 +941,77 @@ def test_without_tmdb_each_season_is_an_anime_of_its_own(
         1,
         8,
     )
+
+
+def test_without_tmdb_a_later_seasons_files_arent_its_first_ones(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # On AniList alone, "My Hero Academia" is the first season, and has 13 episodes of its own.
+    names = [f"My Hero Academia - S0{season}E0{n}.mkv" for season in (3, 4) for n in (5, 6)]
+    library(conn, root, [f"My Hero Academia/{name}" for name in names])
+    library(conn, root, ["My Hero Academia/My Hero Academia - S01E07.mkv"])
+    identify(paths, conn, internet(tmdb=False))
+    first = ("sure", "My Hero Academia", "series", 1, 7)
+
+    assert [matched for matched, *_ in placed(conn).values()] == [*["unsure"] * 4, "sure"]
+    assert placed(conn)["My Hero Academia - S01E07.mkv"] == first
+    owner = Identifier(paths, internet(tmdb=False), now=lambda: NOW)
+    waiting, *others = [row[0] for row in conn.execute("SELECT id FROM files ORDER BY id LIMIT 4")]
+    with pytest.raises(UnplacedError) as no_season:
+        owner.choose(conn, waiting, 21459, Kind.EPISODE)
+    assert str(no_season.value) == (
+        "Which season is it? Kura knows My Hero Academia from AniList alone, where each season is"
+        " an anime of its own: search for its season 3 and choose that."
+    )
+
+    # Its Season 3 chosen for one file is the other one's of that season, and no other's.
+    assert owner.choose(conn, waiting, 100166, Kind.EPISODE, also=others) == 2
+
+    third = [("sure", "My Hero Academia Season 3", "series", 1, number) for number in (5, 6)]
+    assert [placed(conn)[name] for name in names[:2]] == third
+    assert [placed(conn)[name][0] for name in names[2:]] == ["unsure", "unsure"]
+
+
+@pytest.mark.parametrize("tmdb", [True, False])
+def test_a_season_folders_numbers_can_give_the_season_too(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path, tmdb: bool
+):
+    if tmdb:
+        credentials.save(paths, "tmdb", "a-test-key")
+    names = [
+        f"{show}/Season 1/{show} 1{n:02}.avi"
+        for show in ("Cowboy Bebop", "Pokemon")
+        for n in (1, 2, 26)
+    ]
+    library(conn, root, names)
+
+    identify(paths, conn, internet(tmdb=tmdb))
+
+    assert list(placed(conn).values()) == [
+        ("sure", name, "series", 1, n) for name in ("Cowboy Bebop", "Pokémon") for n in (1, 2, 26)
+    ]
+
+
+def test_without_tmdb_a_long_anime_is_numbered_through_its_seasons(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # AniList has the first five seasons of Pokémon as one anime of 276 episodes, and doesn't say
+    # where each begins.
+    library(conn, root, ["Pokemon/Season 5/Pokemon - S05E06.mkv"])
+    identify(paths, conn, internet(tmdb=False))
+    assert placed(conn)["Pokemon - S05E06.mkv"][0] == "unsure"
+    owner = Identifier(paths, internet(tmdb=False), now=lambda: NOW)
+    [file_id] = [row[0] for row in conn.execute("SELECT id FROM files")]
+
+    with pytest.raises(UnplacedError) as which:
+        owner.choose(conn, file_id, 527, Kind.EPISODE)
+    owner.choose(conn, file_id, 527, Kind.EPISODE, episode=217)
+
+    assert str(which.value) == (
+        "Which episode of Pokémon is it, counted from its first? Kura knows it from AniList alone,"
+        " which doesn't say where its season 5 begins. TMDB does: add your key in Settings."
+    )
+    assert placed(conn)["Pokemon - S05E06.mkv"] == ("sure", "Pokémon", "series", 1, 217)
 
 
 def test_look_alikes_kura_cant_place_keep_waiting(

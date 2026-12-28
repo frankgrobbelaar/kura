@@ -76,8 +76,10 @@ def test_identification_keeps_every_scan_and_file_from_before(tmp_path: Path):
         )
 
 
-@pytest.mark.parametrize("since", [13, 14, 28])  # Kura identifies better: 14, again 15, and 29
-def test_files_waiting_for_a_match_are_looked_up_again(tmp_path: Path, since: int):
+@pytest.mark.parametrize("since", [13, 31])
+def test_every_file_the_owner_didnt_match_is_looked_up_again(tmp_path: Path, since: int):
+    # Kura tells more by a file's name and its own title (32): one matched before may be another
+    # episode, or one of its show's specials.
     with closing(db.connect(tmp_path / "kura.db")) as conn:
         conn.executescript("".join(f"BEGIN;{sql}COMMIT;" for sql in MIGRATIONS[:since]))
         conn.execute(f"PRAGMA user_version = {since}")
@@ -101,7 +103,7 @@ def test_files_waiting_for_a_match_are_looked_up_again(tmp_path: Path, since: in
         db.migrate(conn)
 
         again = conn.execute("SELECT path FROM files WHERE identified_at IS NULL").fetchall()
-        assert {row["path"] for row in again} == {"no guess", "a guess"}
+        assert {row["path"] for row in again} == {"no guess", "a guess", "matched", "an extra"}
 
 
 def test_scans_from_before_kura_counted_changes_say_nothing_of_them(tmp_path: Path):

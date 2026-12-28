@@ -1,6 +1,6 @@
 """AniList and TMDB as the tests stand them in: real AniList answers saved in tests/data/anilist,
-and TMDB answers built in TMDB's shape (tests/tmdb_data.py), for Dragon Ball Z, Cowboy Bebop and
-My Hero Academia, and The Red Turtle, which only TMDB knows."""
+and TMDB answers built in TMDB's shape (tests/tmdb_data.py), for Dragon Ball Z, Cowboy Bebop, My
+Hero Academia and Pokémon, and The Red Turtle, which only TMDB knows."""
 
 import json
 from collections.abc import Callable, Mapping
@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import cast
 
 from kura.anilist import API as ANILIST
+from kura.core.words import normalize
 from kura.tmdb import API as TMDB
 from tests.fake_web import Answer, Asked, FakeWeb
 from tests.tmdb_data import DBZ_SEASONS, movie_details, movie_search, tv_details, tv_search
@@ -24,6 +25,14 @@ ANILIST_EXACT = {
     "dragon ball gt": "dragon-ball-gt",
     "dragon ball super broly": "dragon-ball-super-broly",
     "dragon ball super: broly": "dragon-ball-super-broly",
+    "pokemon": "pokemon",
+    "mewtwo strikes back": "mewtwo-strikes-back",
+    "pokemon: mewtwo strikes back": "pokemon-mewtwo-strikes-back",
+    "pokemon 2000": "pokemon-2000",
+    "pokemon journeys": "pokemon-journeys",
+    "pokemon 3 - the movie": "pokemon-3-the-movie",
+    "pokemon - mewtwo returns": "pokemon-mewtwo-returns",
+    "pokemon - hoopa - the mischief pokemon": "pokemon-hoopa",
 }
 # These answer any search that starts with them, more kindly than AniList.
 ANILIST_ANSWERS = {
@@ -73,6 +82,64 @@ HEROES_DETAILS = tv_details(
 )
 
 
+# Pokémon as TMDB has it: one show of many seasons, each with a name of its own, that AniList
+# keeps as an anime for several (its first five seasons here) and lists the films of apart.
+POKEMON = 60572
+POKEMON_TITLES = {
+    (1, 1): "Pokémon - I Choose You!",
+    (1, 2): "Pokémon Emergency!",
+    (1, 3): "Ash Catches a Pokémon",
+    (1, 4): "Challenge of the Samurai",
+    (1, 5): "Showdown in Pewter City",
+    (1, 17): "Island of the Giant Pokémon",
+    (1, 18): "Beauty and the Beach",
+    (1, 19): "Tentacool & Tentacruel",
+    (1, 20): "The Ghost of Maiden's Peak",
+    (1, 21): "Bye Bye Butterfree",
+    (1, 22): "Abra and the Psychic Showdown",
+    (2, 1): "Pallet Party Panic",
+    (2, 2): "A Scare in the Air",
+    (3, 1): "Don't Touch That 'Dile",
+    (0, 1): "Mewtwo Returns",
+    (0, 2): "The Legend of Thunder! (1)",
+    (0, 3): "The Legend of Thunder! (2)",
+    (0, 4): "The Legend of Thunder! (3)",
+    (0, 5): "The Mastermind of Mirage Pokémon",
+    (0, 6): "Mega Evolution Special I",
+    (0, 7): "Mega Evolution Special II",
+    (0, 8): "Hoopa: The Mischief Pokémon",
+}
+POKEMON_DETAILS = tv_details(
+    POKEMON,
+    "Pokémon",
+    (82, 36, 41, 52, 65),
+    first_aired=date(1997, 4, 1),
+    specials=8,
+    special_dates=(
+        date(2000, 12, 30),
+        *[date(2001, 12, 30)] * 3,
+        date(2006, 10, 13),
+        date(2014, 4, 3),
+        date(2014, 11, 6),
+        date(2015, 7, 19),
+    ),
+    titles=POKEMON_TITLES,
+    season_names={
+        1: "Indigo League",
+        2: "Adventures in the Orange Islands",
+        3: "The Johto Journeys",
+        4: "Johto League Champions",
+        5: "Master Quest",
+    },
+)
+POKEMON_FILMS = {
+    10228: ("Pokémon: The First Movie - Mewtwo Strikes Back", date(1998, 7, 18), 75),
+    12599: ("Pokémon: The Movie 2000", date(1999, 7, 17), 81),
+    10991: ("Pokémon 3: The Movie", date(2000, 7, 8), 74),
+    571891: ("Pokémon: Mewtwo Strikes Back - Evolution", date(2019, 7, 12), 98),
+}
+
+
 # The Red Turtle, a co-production of Studio Ghibli's that AniList doesn't list: TMDB knows it by
 # its English and French names, and by its Japanese one among its others.
 RED_TURTLE = 337703
@@ -113,7 +180,14 @@ def anilist(airing: Mapping[int, int]) -> Callable[[Asked], object]:
         )
         if file is None:
             return {"data": {"Page": {"media": []}}}
-        return json.loads((SAVED / f"{file}.json").read_text(encoding="utf-8"))
+        films = "format: MOVIE" in str(asked.payload["query"])  # a series' films alone
+        if films and (SAVED / f"{file}-films.json").exists():
+            file = f"{file}-films"
+        found = json.loads((SAVED / f"{file}.json").read_text(encoding="utf-8"))
+        if films:
+            page = found["data"]["Page"]
+            page["media"] = [media for media in page["media"] if media["format"] == "MOVIE"]
+        return found
 
     return answer
 
@@ -149,6 +223,8 @@ def tmdb_search_tv(asked: Asked) -> object:
         return tv_search((30991, "Cowboy Bebop", date(1998, 4, 3)))
     if query == "my hero academia":
         return tv_search((65930, "My Hero Academia", date(2016, 4, 3)))
+    if normalize(query) == "pokemon":
+        return tv_search((POKEMON, "Pokémon", date(1997, 4, 1)))
     return {"results": []}
 
 
@@ -160,6 +236,14 @@ def tmdb_search_movie(asked: Asked) -> object:
         return movie_search((505262, "My Hero Academia: Two Heroes", date(2018, 8, 3)))
     if query in RED_TURTLE_NAMES:
         return RED_TURTLE_FOUND
+    words = set(normalize(query).split())
+    if "pokemon" in words:
+        found = [
+            (movie_id, name, released)
+            for movie_id, (name, released, _) in POKEMON_FILMS.items()
+            if words <= set(normalize(name).split())
+        ]
+        return movie_search(*found)
     return {"results": []}
 
 
@@ -182,6 +266,11 @@ def internet(*, tmdb: bool = True, airing: Mapping[int, int] | None = None) -> F
             f"GET {TMDB}/movie/505262": movie_details(
                 505262, "My Hero Academia: Two Heroes", date(2018, 8, 3), 96
             ),
+            f"GET {TMDB}/tv/{POKEMON}": tmdb_show(POKEMON_DETAILS),
+            **{
+                f"GET {TMDB}/movie/{movie_id}": movie_details(movie_id, *film)
+                for movie_id, film in POKEMON_FILMS.items()
+            },
             f"GET {TMDB}/movie/{RED_TURTLE}": {
                 **movie_details(RED_TURTLE, "The Red Turtle", date(2016, 6, 29), 80),
                 "original_title": "La Tortue rouge",

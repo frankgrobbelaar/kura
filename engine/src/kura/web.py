@@ -40,9 +40,10 @@ type Send = Callable[[Method, str, Mapping[str, str], bytes | None], Reply]
 class WebError(Exception):
     """A service couldn't be reached, or answered with an error. The message says which."""
 
-    def __init__(self, message: str, status: int | None = None) -> None:
+    def __init__(self, message: str, status: int | None = None, service: str | None = None) -> None:
         super().__init__(message)
         self.status = status  # the service's HTTP status, when it answered
+        self.service = service  # its name, once a Service has asked it
 
 
 _TIMEOUT = 30  # seconds for one request
@@ -109,7 +110,8 @@ class Service:
         reply = self._ask(method, url, sent, body)
         answer = _object(reply.body)
         if answer is None:
-            raise WebError(f"{self.name} answered something Kura couldn't read.", reply.status)
+            message = f"{self.name} answered something Kura couldn't read."
+            raise WebError(message, reply.status, self.name)
         return answer
 
     def raw(self, url: str) -> bytes:
@@ -122,13 +124,17 @@ class Service:
         sent = {"User-Agent": f"Kura/{__version__}", **headers}
         for attempt in range(1, self._attempts + 1):
             self._wait_for_limit()
-            reply = self._send(method, url, sent, body)
+            try:
+                reply = self._send(method, url, sent, body)
+            except WebError as error:
+                error.service = self.name
+                raise
             self._note_limit(reply)
             if 200 <= reply.status < 300:
                 return reply
             pause = _pause(reply, attempt, self._clock())
             if reply.status not in _RETRY or attempt == self._attempts or pause is None:
-                raise WebError(self._refusal(reply), reply.status)
+                raise WebError(self._refusal(reply), reply.status, self.name)
             log.info("%s answered %d; trying again in %.0f s", self.name, reply.status, pause)
             self._sleep(pause)
         raise AssertionError("unreachable: the last attempt returns or raises")

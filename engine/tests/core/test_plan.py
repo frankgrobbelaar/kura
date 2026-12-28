@@ -344,6 +344,31 @@ def test_the_parts_of_a_film_are_filed_together_not_set_aside():
     assert [c.label for c in changes] == ["Akira · part 1", "Akira · part 2"]
 
 
+def test_the_parts_of_a_special_are_filed_together_and_a_copy_of_one_is_set_aside():
+    def bardock(part: int) -> EpisodeOf:
+        return EpisodeOf("Dragon Ball Z", 1989, season=0, episode=1, title="Bardock", part=part)
+
+    files = [
+        placed(r"x\Bardock - Part 1.avi", bardock(1)),
+        placed(r"x\Bardock - Part 2.avi", bardock(2)),
+        placed(r"y\Bardock CD2.mkv", bardock(2), media(720)),
+    ]
+
+    changes = plan_tidy(files, LIBRARY, day=DAY).changes
+
+    folder = r"D:\Anime\TV\Dragon Ball Z (1989)\Season 00\Dragon Ball Z (1989) - S00E01 - Bardock"
+    assert [(c.kind, str(c.target)) for c in changes] == [
+        (ChangeKind.QUARANTINE, r"D:\Kura quarantine\2026-10-10\Bardock - Part 2.avi"),
+        (ChangeKind.MOVE, f"{folder} - pt1.avi"),
+        (ChangeKind.MOVE, f"{folder} - pt2.mkv"),
+    ]
+    assert [c.label for c in changes] == [
+        "Dragon Ball Z · S00E01 · part 2 · duplicate",
+        "Dragon Ball Z · S00E01 · part 1",
+        "Dragon Ball Z · S00E01 · part 2",
+    ]
+
+
 def test_two_titles_of_one_name_and_year_are_never_copies_of_each_other():
     one = EpisodeOf("Hellsing", 2001, season=1, episode=1, title_id=1)
     other = EpisodeOf("Hellsing", 2001, season=1, episode=1, title_id=2)

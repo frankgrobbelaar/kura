@@ -1,0 +1,73 @@
+{
+ "data": {
+  "Page": {
+   "media": [
+    {
+     "id": 21304,
+     "format": "SPECIAL",
+     "episodes": 1,
+     "duration": 14,
+     "status": "FINISHED",
+     "startDate": {
+      "year": 2015,
+      "month": 6,
+      "day": 19
+     },
+     "endDate": {
+      "year": 2015,
+      "month": 6,
+      "day": 19
+     },
+     "title": {
+      "romaji": "Odemashi Komajin Hoopa",
+      "english": "Pokémon: Hoopa—The Mischief Pokémon",
+      "native": "おでまし小魔神フーパ"
+     },
+     "synonyms": [],
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx21304-AltMcMNyuziw.png"
+     },
+     "nextAiringEpisode": null,
+     "relations": {
+      "edges": [
+       {
+        "relationType": "PARENT",
+        "node": {
+         "id": 19291,
+         "type": "ANIME",
+         "format": "TV",
+         "startDate": {
+          "year": 2013,
+          "month": 10,
+          "day": 17
+         },
+         "title": {
+          "romaji": "Pocket Monsters XY",
+          "english": "Pokémon the Series: XY"
+         }
+        }
+       },
+       {
+        "relationType": "SEQUEL",
+        "node": {
+         "id": 21266,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 2015,
+          "month": 7,
+          "day": 18
+         },
+         "title": {
+          "romaji": "Pokémon The Movie XY: Ring no Chou Majin Hoopa",
+          "english": "Pokémon the Movie: Hoopa and the Clash of Ages"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

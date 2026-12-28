@@ -27,9 +27,11 @@ One GraphQL endpoint, `POST https://graphql.anilist.co`, from
 [kura/anilist.py](../../engine/src/kura/anilist.py):
 
 - a search: `Page(perPage: N) { media(search: $search, type: ANIME) { … } }`;
+- a series' films: the same with `format: MOVIE`, 50 in one answer, so a folder of a series' films
+  asks once;
 - one entry: `Media(id: $id, type: ANIME) { … }`.
 
-Both ask for the same fields: `id format episodes duration status startDate endDate
+All ask for the same fields: `id format episodes duration status startDate endDate
 title { romaji english native } synonyms description(asHtml: false) genres
 studios(isMain: true) { nodes { name } } coverImage { large extraLarge } bannerImage
 nextAiringEpisode relations { edges { relationType node { … } } }`. The synopsis comes with
@@ -73,28 +75,39 @@ check asks AniList afresh, or a new episode would go unnoticed for a week.
 ## When a name finds nothing
 
 AniList's search finds an entry only when every word asked for is in one of its names, so a
-release's own words empty the answer: `Dragon Ball Z - Movie 03 - The Tree of Might` finds
-nothing, `Dragon Ball Z: The Tree of Might` (how Kura reads that name) finds the film. While
-nothing found is sure, a numbered film is asked for again by its name up to a comma, its own name
-alone, those with the series' initials written out (`DB Super BROLY` among Dragon Ball Z's
-films is `Dragon Ball Super BROLY`, `spelled_out`), and its series (`searches` in
-[kura/core/identify.py](../../engine/src/kura/core/identify.py)); entries are scored against the
-best of those readings (`names`). When nothing at all is found, the name may be one AniList
-writes otherwise: what its first word finds says how ("Dragonball" finds "Dragon Ball"), and
-`Dragonball GT` is asked for as `dragon ball gt` (`respelled`). Every answer is kept a week, like
-any other. While nothing found is sure still, and the owner has a TMDB key, TMDB's search is
-asked too, and AniList for TMDB's names for what it finds (see [tmdb.md](tmdb.md), "When AniList
-can't find a name"). A series' special its show's list doesn't name is looked up the same way by
-its own name read as the series' ("Dragon Ball Z: A Hero's Legacy"); a one-off found so goes
-into its show's specials by the day it first aired, or by its names there, or is a title of its
-own (`_by_own_names` in [kura/identify.py](../../engine/src/kura/identify.py)). A name with
-another after it in brackets, as releases give both (`Ore dake Level Up na Ken (Solo Leveling)`),
-finds nothing as it is, so each is asked for too. Names are compared without accents on Latin
-letters ("Pokémon" is "pokemon"), and a name that is the main part of an entry's, before its
-subtitle, fits it nearly as well as the whole (`name_fit`): "Demon Slayer" is "Demon Slayer:
-Kimetsu no Yaiba" more than it is Onigiri, a series of four-minute episodes also known as
-"Demon Slayer". Not for a film: a series' films share its name before theirs, so a film named
-for its series alone could be any of them, and waits for the owner.
+release's own words empty the answer: `Dragon Ball Z - Movie 03 - The Tree of Might` finds nothing,
+`Dragon Ball Z: The Tree of Might` (how Kura reads that name) finds the film. Nor does it find most
+names with an accent ("Pokémon 4Ever"), so Kura asks for their plain letters first, and the name as
+it's written when those find nothing. A film whose name or folder says its series is looked for
+among that series' films (`AniList.films`), scored all together. While nothing found is sure, a
+numbered film is asked for by its name up to a comma, its own name alone, those with the series'
+initials written out (`DB Super BROLY` among Dragon Ball Z's films is `Dragon Ball Super BROLY`,
+`spelled_out`), and the other ways its name reads (`aka`, see [anitopy.md](anitopy.md); `searches`
+in [kura/core/identify.py](../../engine/src/kura/core/identify.py)); entries are scored against the
+best of those readings (`names`). A series' films have names much alike, and their numbers tell them
+apart: `Pokemon 3` is never `Pokémon 4Ever`, one with a number the title lacks is never sure by its
+name alone, and one named by its count and a year (`Pokemon Movie 3 (2000)`) is sure when the two
+agree. When nothing at all is found, the name may be one AniList writes otherwise: what its first
+word finds says how ("Dragonball" finds "Dragon Ball"), and `Dragonball GT` is asked for as
+`dragon ball gt` (`respelled`). Every answer is kept a week, like any other. While nothing found is
+sure still, and the owner has a TMDB key, TMDB's search is asked too, and AniList for TMDB's names
+for what it finds (see [tmdb.md](tmdb.md), "When AniList can't find a name"). A series' special its
+show's list doesn't name is looked up the same way by its own name read as the series' ("Dragon Ball
+Z: A Hero's Legacy"); a one-off found so goes into its show's specials by the day it first aired, or
+by its names there, or is a title of its own (`_by_own_names` in
+[kura/identify.py](../../engine/src/kura/identify.py)). A film whose name says nothing of the folder
+it's in (`Akira (1988)\title_t00`) goes by the folder, and is sure only when it's as long as that
+film. A film's or an OVA's parts (`Golden Boy OVA - Part 1`) are episodes when AniList has a series
+or an OVA called so, of as many as the names say (`1 of 6`), or, where they don't say, of 13 at
+most, as long as the files and with no other season (`_in_parts`, `are_all_of`). When a film has the
+name too, the files' year tells, and without one they wait. A name with another after it in
+brackets, as releases give both (`Ore dake Level Up na Ken (Solo Leveling)`), finds nothing as it
+is, so each is asked for too. Names are compared without accents on Latin letters ("Pokémon" is
+"pokemon"), and a name that is the main part of an entry's, before its subtitle, fits it nearly as
+well as the whole (`name_fit`): "Demon Slayer" is "Demon Slayer: Kimetsu no Yaiba" more than it is
+Onigiri, a series of four-minute episodes also known as "Demon Slayer". Not for a film: a series'
+films share its name before theirs, so a film named for its series alone could be any of them, and
+waits for the owner.
 
 ## A show numbered straight through its seasons
 
@@ -120,12 +133,21 @@ show still airing that's every episode before `nextAiringEpisode`; when AniList 
 stays as it was. AniList doesn't date old episodes, so they carry no air date, and all of them
 count as aired when Kura looks for gaps.
 
+AniList keeps most shows' seasons apart, but has a long show's in a few long entries, and doesn't
+say where a season begins: Pokémon's first five of TMDB's seasons are one of 276 episodes. So
+without a key a file that says a later season (`Pokemon - S05E06`) isn't the entry's sixth: it
+waits, and choosing the anime asks for its number counted from the first episode, or the key. Nor
+are folders named for a long show's seasons that each count from 1 taken for copies of the same
+episodes (`unless_parts`): they wait too. A season's folder numbered from `101` on gives the season
+in its numbers, as no list says otherwise, and so does one of several seasons' (`101` to `113`,
+`201` to `212`). With a key TMDB's names and lists tell them all ([tmdb.md](tmdb.md)).
+
 ## Tests
 
 `tests/data/anilist/` holds real AniList answers (Dragon Ball Z, Cowboy Bebop, Attack on Titan
-Season 3 Part 2, One Piece, My Hero Academia, Seraph of the End, Demon Slayer, Fruits Basket, and
-the searches
-for The Tree of Might, "Dragonball" and Dragon Ball GT), saved once with their synopses left out,
-so parsing is tested against what AniList really sends. No test reaches AniList
-itself: `tests/fake_web.py` answers instead, with `tests/services.py`'s answers to exact searches
-first (as AniList, a search with a word no name has finds nothing) and kinder ones after.
+Season 3 Part 2, One Piece, My Hero Academia, Seraph of the End, Demon Slayer, Fruits Basket,
+Pokémon with its films, and the searches for The Tree of Might, "Dragonball" and Dragon Ball GT),
+saved once with their synopses left out, so parsing is tested against what AniList really sends. No
+test reaches AniList itself: `tests/fake_web.py` answers instead, with `tests/services.py`'s answers
+to exact searches first (as AniList, a search with a word no name has finds nothing) and kinder ones
+after.

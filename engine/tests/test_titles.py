@@ -272,6 +272,63 @@ def test_one_title_has_every_episode_with_its_state_for_the_map(
     assert (detail["source"], detail["folder"]) == ("tmdb", str(root / "Dragon Ball Z (1989)"))
 
 
+def test_an_episode_in_several_files_is_broken_when_one_of_them_is(
+    client: TestClient, identified: sqlite3.Connection
+):
+    def state() -> str:
+        [dbz_id] = [t["id"] for t in client.get("/titles").json() if t["name"] == "Dragon Ball Z"]
+        episodes = client.get(f"/titles/{dbz_id}").json()["episodes"]
+        return next(e["state"] for e in episodes if (e["season"], e["number"]) == (1, 1))
+
+    [first] = identified.execute(
+        """SELECT f.id FROM files AS f JOIN titles AS t ON t.id = f.title_id
+           WHERE t.name = 'Dragon Ball Z' AND f.season = 1 AND f.episode = 1"""
+    ).fetchall()
+    with identified:
+        identified.execute(
+            """INSERT INTO files (id, folder_id, path, size, modified, found_at, seen_at, problem,
+                                  title_id, season, episode, matched)
+               SELECT 900, folder_id, path || ' (copy).mkv', size, modified, found_at, seen_at,
+                      'It ends early', title_id, season, episode, matched
+               FROM files WHERE id = ?""",
+            (first["id"],),
+        )
+
+    assert state() == "to convert"  # one of two copies plays
+
+    with identified:
+        for number, file_id in enumerate((first["id"], 900), start=1):
+            identified.execute(
+                "UPDATE files SET path = ? WHERE id = ?", (rf"D:\Z - 001 CD{number}.mkv", file_id)
+            )
+
+    assert state() == "broken"
+
+
+def test_the_files_of_an_episode_in_several_come_in_their_order(
+    client: TestClient, conn: sqlite3.Connection, root: Path
+):
+    names = [
+        f"Starfall/Specials/Starfall - Lanterns - Part {n}.mkv" for n in ("One", "Two", "Three")
+    ]
+    library(conn, root, [*names, "Starfall/Starfall - S01E01.mkv"])
+    with conn:
+        conn.execute("INSERT INTO titles (id, kind, name) VALUES (1, 'series', 'Starfall')")
+        conn.execute(
+            """UPDATE files SET title_id = 1, matched = 'sure', episode = 1,
+                      season = CASE WHEN path LIKE '%S01E01%' THEN 1 ELSE 0 END"""
+        )
+
+    videos = client.get("/titles/1").json()["videos"]
+
+    assert [Path(video["path"]).stem.rsplit(" ", 1)[-1] for video in videos] == [
+        "One",
+        "Two",
+        "Three",
+        "S01E01",
+    ]
+
+
 def test_a_titles_report_can_be_read_once_its_written(
     client: TestClient, identified: sqlite3.Connection, root: Path
 ):

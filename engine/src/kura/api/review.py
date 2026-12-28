@@ -67,7 +67,7 @@ class Choice(ApiModel):
     tmdb_type: Literal["tv", "movie"] | None = None
     tmdb_id: int | None = None
     kind: Literal["episode", "movie", "special"] = "episode"
-    # Other files that are the same anime, numbered from their names.
+    # Other files that are the same anime, each placed by its own name.
     also: list[int] = Field(default_factory=list[int])
     # The file's number, when its name has none Kura can use.
     episode: int | None = None
@@ -119,12 +119,19 @@ def files_to_review(conn: Database, title: int | None = None) -> list[WaitingFil
 
 @router.get("/review/{file_id}/search")
 def search_anilist(
-    file_id: int, q: str, conn: Database, paths: Paths, web: Web, anilist: AniListClient
+    file_id: int,
+    q: str,
+    conn: Database,
+    paths: Paths,
+    web: Web,
+    anilist: AniListClient,
+    kind: Literal["episode", "movie", "special"] | None = None,
 ) -> list[Guess]:
-    """AniList's entries for a name, scored against this file, and with a TMDB key the show or
-    film TMDB finds by it that AniList doesn't list."""
+    """AniList's entries for a name, scored against this file as what the owner says it is
+    (`kind`), and with a TMDB key the show or film TMDB finds by it that AniList doesn't list."""
+    identifier = _identifier(paths, web, anilist)
     try:
-        found = _identifier(paths, web, anilist).search(conn, file_id, q)
+        found = identifier.search(conn, file_id, q, Kind(kind) if kind else None)
     except WebError as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, _offline(error)) from None
     return [_guess(guess) for guess in found]

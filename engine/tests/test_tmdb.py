@@ -114,3 +114,23 @@ def test_a_poster_comes_from_the_image_server():
     dbz = tv_details(12971, "Dragon Ball Z", DBZ_SEASONS, first_aired=date(1989, 4, 26))
 
     assert Tmdb(TOKEN, web).poster(str(dbz["poster_path"])) == b"jpeg bytes"
+
+
+def test_a_shows_seasons_go_by_their_names():
+    details = tv_details(
+        60572,
+        "Pokémon",
+        (82, 36),
+        first_aired=date(1997, 4, 1),
+        season_names={1: "Indigo League"},
+    )
+    web = FakeWeb({f"GET {API}/tv/60572": details})
+
+    assert Tmdb(TOKEN, web).season_names(60572) == {1: "Indigo League", 2: "Season 2"}
+    assert "append_to_response" not in web.asked[0].query  # the names alone, in one answer
+
+
+def test_a_show_tmdb_no_longer_has_names_no_seasons():
+    gone = reply({"status_code": 34, "status_message": "The resource could not be found."}, 404)
+
+    assert Tmdb(TOKEN, FakeWeb({f"GET {API}/tv/1": gone})).season_names(1) == {}

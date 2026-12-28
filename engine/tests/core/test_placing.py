@@ -1,24 +1,28 @@
 """Where a file sits in a TMDB show: numbered by season, counted straight through, or by date."""
 
 import json
+from collections.abc import Collection
 from dataclasses import replace
 from datetime import date
 from pathlib import Path, PureWindowsPath
 
 import pytest
 
-from kura.core.catalog import Anime, Show, anime_list, show
+from kura.core.catalog import Anime, Show, TitleKind, anime_list, season_names, show
 from kura.core.identify import FileFacts
-from kura.core.names import parse_name
+from kura.core.names import Kind, ParsedName, parse_name
 from kura.core.placing import (
     How,
     Placement,
+    as_numbered,
+    counted_on,
+    goes_on_from,
     in_season,
     lists_special,
-    named_special,
     numbered_through,
     place,
 )
+from tests.services import POKEMON_DETAILS
 from tests.tmdb_data import DBZ_SEASONS, tv_details
 
 ANILIST = Path(__file__).parent.parent / "data" / "anilist"
@@ -194,6 +198,14 @@ DBZ_SPECIALS = tmdb_show(
         DBZ_SEASONS,
         first_aired=date(1989, 4, 26),
         specials=6,
+        special_dates=[
+            date(1990, 10, 17),
+            date(1992, 7, 17),
+            date(1993, 2, 24),
+            date(1993, 8, 6),
+            date(1993, 8, 7),
+            date(2011, 12, 17),
+        ],
         titles={
             (0, 1): "Bardock - The Father of Goku",
             (0, 2): "Summer Vacation Special",
@@ -254,8 +266,11 @@ def test_an_entry_found_by_a_specials_own_name_goes_by_its_names_among_the_shows
         )
     )
 
-    assert named_special(names, show_) == Placement(0, 3, None, How.BY_NAME)
-    assert named_special(("Dragon Ball Z: Something Else",), show_) is None
+    goku = replace(anilist("dragon-ball-gt", 987), title=names[0], titles=names)
+    another = replace(goku, titles=("Dragon Ball Z: Something Else",))
+
+    assert place(ParsedName(Kind.SPECIAL), show_, goku) == Placement(0, 3, None, How.BY_NAME)
+    assert place(ParsedName(Kind.SPECIAL), show_, another) is None
 
 
 def test_a_one_off_special_is_the_one_from_its_day_whatever_the_release_numbers_it():
@@ -274,6 +289,119 @@ def test_a_one_off_special_is_the_one_from_its_day_whatever_the_release_numbers_
     found = placed(rf"{SPECIALS}\Dragon Ball Z - Special 05 (GT) - A Hero's Legacy.mkv", gt, legacy)
 
     assert found == Placement(0, 1, None, How.BY_DATE)
+
+
+# Pokémon's specials: one story in three parts, two of one name, and one whole.
+POKEMON_SPECIALS = tmdb_show(
+    tv_details(
+        60572,
+        "Pokémon",
+        (82,),
+        first_aired=date(1997, 4, 1),
+        specials=6,
+        special_dates=(
+            date(2001, 12, 30),
+            date(2001, 12, 30),
+            date(2001, 12, 30),
+            date(2013, 10, 3),
+            date(2014, 11, 6),
+            date(2000, 12, 30),
+        ),
+        titles={
+            (0, 1): "The Legend of Thunder! (1)",
+            (0, 2): "The Legend of Thunder! (2)",
+            (0, 3): "The Legend of Thunder! (3)",
+            (0, 4): "Mega Evolution Special I",
+            (0, 5): "Mega Evolution Special II",
+            (0, 6): "Mewtwo Returns",
+        },
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("name", "first", "last"),
+    [
+        ("S00E04-E05", 4, 5),
+        ("S00E04-E09", 4, None),  # past the list's last: as far as it's sure
+        ("S00E06", 6, None),
+    ],
+)
+def test_several_specials_in_one_file_are_all_of_them(name: str, first: int, last: int | None):
+    found = placed(rf"D:\Anime\Pokemon\Specials\Pokemon - {name}.mkv", POKEMON_SPECIALS)
+
+    assert found == Placement(0, first, last, How.NUMBERED)
+
+
+def special(
+    anime_id: int, title: str, start: date, episodes: int, end: date | None = None
+) -> Anime:
+    """One of Pokémon's specials, as an entry of its own on AniList."""
+    like = anilist("cowboy-bebop", 1)
+    return replace(
+        like,
+        id=anime_id,
+        titles=(title,),
+        title=title,
+        kind=TitleKind.SPECIAL,
+        start=start,
+        end=end or start,
+        episodes=episodes,
+    )
+
+
+THUNDER = special(1525, "Pokémon: The Legend of Thunder!", date(2001, 12, 30), 1)
+MEGA = special(
+    20683, "Pokémon XY: The Strongest Mega Evolution", date(2013, 10, 3), 2, date(2014, 11, 6)
+)
+
+
+@pytest.mark.parametrize(
+    ("name", "minutes", "expected"),
+    [
+        ("Pokemon - The Legend of Thunder", 69, (1, 3)),  # all of it
+        ("Pokemon - The Legend of Thunder", 23, None),  # one of its parts, and it doesn't say which
+        ("Pokemon - The Legend of Thunder", None, (1, 3)),
+        ("Pokemon - The Legend of Thunder - Part 2", 23, (2, None)),
+        ("Pokemon - The Legend of Thunder CD3", 23, (3, None)),
+        ("Pokemon - The Legend of Thunder - Part 4", 23, None),
+    ],
+)
+def test_a_one_off_the_list_has_in_parts_is_the_part_or_all_of_them(
+    name: str, minutes: float | None, expected: tuple[int, int | None] | None
+):
+    parsed = replace(
+        parse_name(PureWindowsPath(rf"D:\Anime\Pokemon\Specials\{name}.mkv")), kind=Kind.SPECIAL
+    )
+
+    found = place(parsed, POKEMON_SPECIALS, THUNDER, minutes)
+
+    assert (found and (found.episode, found.last)) == expected
+
+
+def test_an_entry_of_several_specials_goes_by_its_name_and_the_files_number():
+    named = replace(MEGA, titles=("Mega Evolution Special",))
+    second = parse_name(PureWindowsPath(r"D:\Anime\Downloads\Mega Evolution Special - 02.mkv"))
+
+    assert place(replace(second, kind=Kind.SPECIAL), POKEMON_SPECIALS, named) == Placement(
+        0, 5, None, How.BY_NAME
+    )
+
+
+@pytest.mark.parametrize(("number", "expected"), [(None, 4), (1, 4), (2, 5), (3, None)])
+def test_an_entry_of_several_specials_counts_on_from_its_first_day(
+    number: int | None, expected: int | None
+):
+    # Its third would be Mewtwo Returns, which aired before it began.
+    parsed = replace(
+        parse_name(PureWindowsPath(r"D:\Anime\Downloads\Strongest Mega.mkv")),
+        kind=Kind.SPECIAL,
+        episode=number,
+    )
+
+    found = place(parsed, POKEMON_SPECIALS, MEGA)
+
+    assert (found.episode if found else None) == expected
 
 
 def test_episode_zero_of_a_later_part_isnt_the_episode_before_it():
@@ -357,6 +485,36 @@ def test_a_name_that_says_its_season_goes_by_it():
     assert numbered_through(files, HEROES) == set()
 
 
+@pytest.mark.parametrize(
+    ("path", "minutes", "where"),
+    [
+        (r"D:\Anime\Cowboy Bebop\Cowboy Bebop - 02.mkv", 115, None),  # a film's length
+        (r"D:\Anime\Cowboy Bebop\Cowboy Bebop - 02.mkv", 24, (1, 2)),
+        (r"D:\Anime\Cowboy Bebop\Cowboy Bebop - 02.mkv", 48, (1, 2)),  # of double length
+        (r"D:\Anime\Cowboy Bebop\Cowboy Bebop - 02.mkv", None, (1, 2)),
+        (r"D:\Anime\Cowboy Bebop\Cowboy Bebop - 01-04.mkv", 96, (1, 1)),  # four of them
+        (r"D:\Anime\Cowboy Bebop\Cowboy Bebop - S01E02.mkv", 115, (1, 2)),  # its code says so
+        (r"D:\Anime\Cowboy Bebop\Season 1\02.mkv", 115, (1, 2)),  # and its folder
+    ],
+)
+def test_a_number_alone_makes_no_episode_of_a_file_as_long_as_a_film(
+    path: str, minutes: float | None, where: tuple[int, int] | None
+):
+    found = place(parse_name(PureWindowsPath(path)), BEBOP, None, minutes)
+
+    assert (found and (found.season, found.episode)) == where
+
+
+def test_an_episode_listed_as_long_as_a_film_can_be_one():
+    long = tuple(replace(e, minutes=70 if e.number == 1 else 24) for e in BEBOP.episodes)
+    show = replace(BEBOP, episodes=long)
+
+    first = place(parse_name(PureWindowsPath(r"D:\Anime\Cowboy Bebop - 01.mkv")), show, None, 70)
+    second = place(parse_name(PureWindowsPath(r"D:\Anime\Cowboy Bebop - 02.mkv")), show, None, 70)
+
+    assert (first is not None, second) == (True, None)
+
+
 def given(path: str, season: int) -> Placement | None:
     """Where a file goes in Dragon Ball Z when the owner says which season it is."""
     return in_season(parse_name(PureWindowsPath(path)), DBZ, season)
@@ -385,3 +543,256 @@ def test_two_episodes_in_one_file_stay_in_the_season_given():
     assert given(r"D:\Anime\Dragon Ball Z - 08-09.mkv", 3) == Placement(3, 8, 9, How.NUMBERED)
     # Season 3 holds 33 episodes: the second isn't in it.
     assert given(r"D:\Anime\Dragon Ball Z - 33-34.mkv", 3) == Placement(3, 33, None, How.NUMBERED)
+
+
+# Pokémon XY on AniList: 93 episodes from 17 October 2013. TMDB has it as seasons 3 and 4 of a
+# show whose fifth, XYZ, AniList keeps apart.
+KALOS = tmdb_show(
+    tv_details(
+        60572,
+        "Pokémon",
+        (60, 60, 48, 45, 47),
+        first_aired=date(1997, 4, 1),
+        aired={(3, 1): date(2013, 10, 17)},
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("name", "season", "episode"),
+    [
+        ("Pokemon XY - S04E05.mkv", 4, 5),  # the show's own season
+        ("Pokemon XY - S05E05.mkv", 5, 5),  # and one after it
+        ("Pokemon XY - S01E05.mkv", 3, 5),  # the part's first, and its second
+        ("Pokemon XY - S02E05.mkv", 4, 5),
+        ("Pokemon XY - 05.mkv", 3, 5),  # its own numbers, through its seasons and past them
+        ("Pokemon XY - 50.mkv", 4, 2),
+        ("Pokemon XY - 94.mkv", 5, 1),
+        ("Pokemon XY - 125.mkv", 3, 5),  # counted through the show
+    ],
+)
+def test_a_part_of_several_seasons_goes_by_its_own_and_by_the_shows(
+    name: str, season: int, episode: int
+):
+    found = placed(rf"D:\Anime\Downloads\{name}", KALOS, anilist("pokemon", 19291))
+
+    assert found is not None
+    assert (found.season, found.episode) == (season, episode)
+
+
+def test_a_part_called_as_the_season_is_has_that_seasons_numbers():
+    # AniList's third season is part of TMDB's second, which has a third of its own.
+    season_3 = replace(
+        anilist("pokemon", 19291), title="Kalos Season 3", titles=("Kalos Season 3",), episodes=20
+    )
+    show_ = tmdb_show(
+        tv_details(
+            1,
+            "Kalos",
+            (25, 40, 25),
+            first_aired=date(2010, 1, 1),
+            aired={(2, 21): date(2013, 10, 17)},
+        )
+    )
+
+    found = placed(r"D:\Anime\Kalos - S03E05.mkv", show_, season_3)
+
+    assert found == Placement(2, 25, None, How.BY_DATE)
+
+
+def in_folder(folder: str, *numbers: int, name: str = "{n}") -> list[FileFacts]:
+    """Files of Dragon Ball Z in one folder, each with its number as its id."""
+    paths = [(n, PureWindowsPath(rf"D:\Anime\{folder}\{name.format(n=n)}.avi")) for n in numbers]
+    return [FileFacts(n, path, parse_name(path), 24.0) for n, path in paths]
+
+
+def test_a_season_folders_numbers_can_give_the_season_too():
+    read = as_numbered(in_folder(r"Dragon Ball Z\Season 2", 201, 202, 235), DBZ)
+
+    found = {n: place(parsed, DBZ) for n, parsed in read.items()}
+    assert found == {
+        201: Placement(2, 1, None, How.NUMBERED),
+        202: Placement(2, 2, None, How.NUMBERED),
+        235: Placement(2, 35, None, How.NUMBERED),
+    }
+
+
+@pytest.mark.parametrize(
+    "numbers",
+    [
+        (201, 236),  # its season 2 has 35
+        (99, 100, 201),  # numbered on through a pack of every season
+    ],
+)
+def test_numbers_that_dont_all_fit_the_season_are_no_season_and_episode_in_one(
+    numbers: tuple[int, ...],
+):
+    read = as_numbered(in_folder(r"Dragon Ball Z\Season 2", *numbers), DBZ)
+
+    assert all(parsed.season is None for parsed in read.values())
+
+
+def test_a_season_whose_own_episodes_are_past_a_hundred_counts_through_the_show():
+    # Season 4 holds the show's 108th to 139th.
+    read = as_numbered(in_folder(r"Dragon Ball Z\Season 4", *range(108, 140)), DBZ)
+
+    assert place(read[108], DBZ) == Placement(4, 1, None, How.STRAIGHT)
+
+
+def test_without_a_seasons_folder_the_numbers_of_several_seasons_tell():
+    several = in_folder("Dragon Ball Z", 101, 102, 103, 201, 202, 203, name="DBZ {n}")
+    two = in_folder("Dragon Ball Z", 101, 201, name="DBZ {n}")
+
+    read = as_numbered(several, DBZ)
+
+    assert place(read[203], DBZ) == Placement(2, 3, None, How.NUMBERED)
+    assert as_numbered(two, DBZ) == {}  # they may be the show's 101st and 201st
+
+
+def test_without_a_shows_list_only_whole_seasons_tell():
+    def read(folder: str, *numbers: int) -> dict[int, tuple[int | None, int | None]]:
+        files = in_folder(rf"Dragon Ball Z{folder}", *numbers)
+        return {n: (each.season, each.episode) for n, each in as_numbered(files, None).items()}
+
+    assert read(r"\Season 1", 101, 102, 139) == {101: (1, 1), 102: (1, 2), 139: (1, 39)}
+    assert read(r"\Season 1", 101, 102) == {}  # too few to tell
+    assert read(r"\Season 1", 102, 103, 104) == {}  # may count on from the hundred before
+    assert read(r"\Season 1", 99, 100, 101) == {}
+    assert read("", 101, 102, 103) == {}  # may be the show's own count
+    several = read("", 101, 102, 103, 201, 202, 203)
+    assert (several[102], several[203]) == ((1, 2), (2, 3))
+
+
+@pytest.mark.parametrize(
+    ("numbers", "season", "goes_on"),
+    [
+        (range(1, 159), 3, True),  # seasons 3, 4 and 5, of 41, 52 and 65, as one series
+        ([38, 60], 3, True),  # a few of those
+        (range(1, 42), 3, False),  # the season's own
+        (range(1, 44), 3, False),  # lists differ by an episode or two
+        ([55, 60], 3, False),  # nothing says from where they count
+        (range(1, 160), 3, False),  # more than the show has from there
+        (range(119, 200), 3, False),  # the show's own count
+        (range(80, 130), 2, False),  # and a release's, three behind it
+        (range(1, 100), 1, False),  # from its first season that's the show's count
+    ],
+)
+def test_numbers_that_go_on_from_a_seasons_first_into_the_next(
+    numbers: Collection[int], season: int, *, goes_on: bool
+):
+    assert goes_on_from(numbers, POKEMON, season) is goes_on
+
+
+def test_an_episode_whose_number_goes_on_from_its_seasons_first():
+    def at(name: str) -> Placement | None:
+        parsed = parse_name(PureWindowsPath(rf"D:\Anime\Pokemon\Johto\{name}.mkv"))
+        return place(replace(parsed, folder_season=3, goes_on=True), POKEMON)
+
+    assert at("41") == Placement(3, 41, None, How.STRAIGHT)
+    assert at("42") == Placement(4, 1, None, How.STRAIGHT)
+    assert at("94-95") == Placement(5, 1, 2, How.STRAIGHT)
+    assert at("159") is None
+
+
+def test_files_the_owner_says_are_of_a_season_are_read_one_way():
+    def at(number: int, *others: int) -> Placement | None:
+        path = PureWindowsPath(rf"D:\Anime\Pokemon\Johto\{number}.mkv")
+        return in_season(parse_name(path), POKEMON, 3, {number, *others})
+
+    assert at(119) == Placement(3, 1, None, How.STRAIGHT)  # counted through the show
+    assert at(119, 1, 158) == Placement(5, 26, None, How.STRAIGHT)  # from its first on
+    assert at(41, 1, 159) == Placement(3, 41, None, How.NUMBERED)
+    assert at(159, 1, 41) is None  # more than there are from there on, and no copy of its 41st
+
+
+def parts(*folders: tuple[str, range]) -> dict[int, FileFacts]:
+    """Files of a show in folders of its parts, by the number they're given here."""
+    paths = [
+        PureWindowsPath(rf"D:\Anime\Pokemon\{folder}\{n:02} - Title.mkv")
+        for folder, numbers in folders
+        for n in numbers
+    ]
+    return {at: FileFacts(at, path, parse_name(path), 24.0) for at, path in enumerate(paths)}
+
+
+POKEMON = tmdb_show(POKEMON_DETAILS)  # five seasons, from 82 episodes on
+POKEMON_SEASONS = season_names(POKEMON_DETAILS)
+
+
+@pytest.mark.parametrize(
+    "folders",
+    [
+        [("Kanto", range(1, 83)), ("Orange Islands", range(83, 119))],
+        [("Kanto", range(1, 13)), ("Hoenn", range(13, 25))],  # each on from the one before
+        [("Kanto", range(1, 4)), ("Hoenn", range(277, 280))],
+        [("Johto", range(125, 127))],  # its seasons' episodes, and more than they are
+        [("Hoenn", range(277, 280))],  # past as many as most parts have
+    ],
+)
+def test_parts_whose_numbers_count_through_the_show(folders: list[tuple[str, range]]):
+    files = parts(*folders)
+
+    assert counted_on(files.values(), POKEMON, POKEMON_SEASONS) == set(files)
+
+
+@pytest.mark.parametrize(
+    "folders",
+    [
+        [("Kanto", range(1, 4)), ("Johto", range(1, 4))],
+        [("Johto", range(5, 6))],  # a few of a part's say as little as all of them
+        [("Kanto", range(1, 4)), ("Hoenn", range(5, 9))],
+        [("Johto", range(60, 62))],  # its two seasons' sixtieth: the show's is Indigo League's
+        [("Johto", range(1, 159))],  # three seasons, and it's called as two of them
+    ],
+)
+def test_parts_whose_numbers_may_count_from_one_dont(folders: list[tuple[str, range]]):
+    files = parts(*folders)
+
+    assert counted_on(files.values(), POKEMON, POKEMON_SEASONS) == set()
+
+
+def test_the_first_part_in_a_list_counts_from_the_shows_first():
+    files = parts(("01 - Kanto", range(1, 3)), ("02 - Johto", range(1, 3)))
+
+    assert counted_on(files.values(), POKEMON, POKEMON_SEASONS) == {0, 1}
+
+
+def test_a_show_of_one_season_is_counted_through_when_its_parts_numbers_are_apart():
+    files = parts(("The Beginning", range(1, 4)), ("The End", range(15, 17)))
+
+    assert counted_on(files.values(), BEBOP, {}) == set(files)
+
+
+@pytest.mark.parametrize(("year", "at"), [(2015, 1), (2017, None)])
+def test_a_shows_only_special_is_one_of_its_year(year: int, at: int | None):
+    show_ = tmdb_show(
+        tv_details(
+            4103,
+            "Quiet Hours",
+            (6,),
+            first_aired=date(2015, 9, 1),
+            specials=1,
+            special_dates=[date(2015, 12, 24)],
+        )
+    )
+
+    found = placed(rf"D:\Videos\Quiet Hours\Specials\{year}.mkv", show_)
+
+    assert found == (Placement(0, at, None, How.NUMBERED) if at else None)
+
+
+@pytest.mark.parametrize("name", ["Commentary 2", "Credits 02", "New Year Special 2"])
+def test_a_number_that_ends_a_specials_own_name_isnt_the_shows(name: str):
+    assert placed(rf"D:\Anime\Pokemon\Specials\{name}.mkv", POKEMON_SPECIALS) is None
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Pocket Monsters Special 2", "Pocket Monsters OVA 2", "Pocket Monsters 2", "OVA 2", "02"],
+)
+def test_one_after_any_of_the_shows_names_is(name: str):
+    entry = anilist("pokemon", 527)
+
+    found = placed(rf"D:\Anime\Pokemon\Specials\{name}.mkv", POKEMON_SPECIALS, entry)
+
+    assert found == Placement(0, 2, None, How.NUMBERED)

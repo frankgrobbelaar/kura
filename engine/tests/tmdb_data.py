@@ -23,12 +23,15 @@ def tv_details(
     titles: Mapping[tuple[int, int], str] | None = None,
     special_dates: Sequence[date] = (),
     aired: Mapping[tuple[int, int], date] | None = None,
+    season_names: Mapping[int, str] | None = None,
 ) -> dict[str, object]:
     """/tv/{id} with every season appended: `seasons` are the sizes of seasons 1, 2, …
 
-    Episodes air weekly; `aired` sets an episode's date, and the weeks run on from there."""
+    Episodes air weekly; `aired` sets an episode's date, and the weeks run on from there.
+    `season_names` are the seasons' own, by number; the others are "Season 2"."""
     named = titles or {}
     dated = aired or {}
+    called = {0: "Specials", **(season_names or {})}
     answer: dict[str, object] = {
         "id": show_id,
         "name": name,
@@ -39,7 +42,11 @@ def tv_details(
         "poster_path": f"/poster-{show_id}.jpg",
         "backdrop_path": f"/backdrop-{show_id}.jpg",
         "seasons": [
-            {"season_number": number, "episode_count": size}
+            {
+                "season_number": number,
+                "episode_count": size,
+                "name": called.get(number, f"Season {number}"),
+            }
             for number, size in enumerate([specials, *seasons])
             if number > 0 or specials
         ],

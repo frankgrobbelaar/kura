@@ -13,7 +13,9 @@ from kura import credentials
 from kura.anilist import API as ANILIST
 from kura.anilist import AniList
 from kura.api import create_app
+from kura.cache import Cache
 from kura.config import DataPaths
+from kura.tmdb import API as TMDB
 from kura.web import Service
 from tests.conftest import TOKEN
 from tests.fake_web import Asked, FakeWeb, reply
@@ -66,6 +68,23 @@ def test_searching_anilist_scores_its_entries_against_the_file(
     assert 0 <= found[0]["confidence"] <= 100
 
 
+def test_a_search_takes_the_file_for_what_the_owner_says_it_is(
+    client: TestClient, paths: DataPaths, conn: sqlite3.Connection, root: Path, web: FakeWeb
+):
+    library(conn, root, ["Downloads/PKMN 03.avi"], minutes=74)
+    identify(paths, conn, internet())
+    web.answers.update(internet().answers)
+    [file] = client.get("/review").json()
+
+    def found(**said: str) -> list[str]:
+        asked = {"q": "Pokemon", **said}
+        guesses = client.get(f"/review/{file['id']}/search", params=asked).json()
+        return [guess["kind"] for guess in guesses]
+
+    assert found()[0] == "series"  # its name reads as an episode's
+    assert found(kind="movie")[:18] == ["movie"] * 18  # every film AniList finds by the name
+
+
 def test_searches_wait_out_anilists_limit_with_the_rest_of_kura(
     paths: DataPaths, conn: sqlite3.Connection, root: Path, web: FakeWeb
 ):
@@ -73,14 +92,15 @@ def test_searches_wait_out_anilists_limit_with_the_rest_of_kura(
     identify(paths, conn, internet())
     waited: list[float] = []
     app = create_app(TOKEN, paths, transport=web)
-    app.state.anilist = AniList(service=Service("AniList", web, sleep=waited.append))
+    service = Service("AniList", web, sleep=waited.append)
+    app.state.anilist = AniList(service=service, cache=Cache(paths.cache))
     spent = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(time.time() + 30)}
     web.answers[f"POST {ANILIST}"] = reply({"data": {"Page": {"media": []}}}, headers=spent)
     headers = {"Authorization": f"Bearer {TOKEN}"}
 
     with TestClient(app, base_url="http://127.0.0.1", headers=headers) as client:
         [first] = client.get("/review").json()
-        for text in ("Trigun", "Trigun Stampede"):
+        for text in ("Trigun", "Akira"):
             client.get(f"/review/{first['id']}/search", params={"q": text})
 
     assert len(waited) == 1  # the second waited for the minute's reset
@@ -242,6 +262,19 @@ def test_searching_by_a_name_only_tmdb_knows_finds_it_through_tmdb(
 
     assert found[0]["anilistId"] == 813
     assert found[0]["reasons"][0] == "TMDB knows it as Dragon Ball Z"
+
+
+def test_a_search_with_tmdb_away_shows_what_anilist_finds(
+    client: TestClient, waiting: FakeWeb, paths: DataPaths
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    [first, *_] = client.get("/review").json()
+    waiting.answers[f"GET {TMDB}/search/tv"] = reply({"status_message": "No."}, status=400)
+
+    found = client.get(f"/review/{first['id']}/search", params={"q": "Mewtwo Strikes Back"}).json()
+
+    assert f"GET {TMDB}/search/tv" in waiting.paths()
+    assert found
 
 
 @pytest.fixture

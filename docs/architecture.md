@@ -160,19 +160,21 @@ the same anime are looked up together on AniList (a release's numbered film by i
 again in shorter forms while nothing found is sure, and a name AniList writes otherwise as it writes
 it; see [stack/anilist.md](stack/anilist.md)), and with the owner's TMDB key the same show or film
 is found on TMDB, whose episode lists say where each file sits (`kura/core/placing.py`): by its
-season and number, by its number counted straight through the show (in a season's folder too,
-when the folder's files count on from the seasons before it, never back into an earlier season:
-an episode the list doesn't have yet waits), or by its AniList part's first day. What AniList
+season and number, by its season's own name ("Orange Islands", `kura/core/seasons.py`), by its
+number counted straight through the show (in a season's folder too, when the folder's files count
+on from the seasons before it, never back into an earlier season: an episode the list doesn't have
+yet waits), or by its AniList part's first day. The files' own titles then put right what a
+release counts its own way (`kura/core/own_titles.py`). What AniList
 can't find by a name, TMDB's search is asked for, and AniList for TMDB's names for it
 ([stack/tmdb.md](stack/tmdb.md)); an animated show or film AniList doesn't list at all (The Red
 Turtle) is TMDB's alone, a title with no AniList entry and so a franchise of its own. An
 OVA or special goes into its show's season 0 when the library has the show and TMDB lists it among
 the show's specials on the day it first aired, or by its own name ("Special 06 - The History of
-Trunks"); otherwise it's a title of its own. Titles AniList ties together by story (sequels,
-prequels, alternative versions, films, side stories) make a franchise (`kura/core/franchise.py`):
-the Library shows each franchise as one card with a page of its own (an entry matched before
-Kura kept
-these links is asked about at the next scan). The rest of each franchise, the entries AniList
+Trunks"), several in one file too; otherwise it's a title of its own. Titles AniList ties together
+by story (sequels, prequels, alternative versions, films, side stories) make a franchise
+(`kura/core/franchise.py`): the Library shows each franchise as one card with a page of its own (an
+entry matched before Kura kept these links is asked about at the next scan). The rest of each
+franchise, the entries AniList
 ties to the library's by story whether the library has them or not, is looked up in the
 background (`kura/franchises.py`, at most 200 entries a franchise) and kept in
 `anilist_entries`, so a franchise's page can show what it lacks: what no video is matched to and
@@ -183,7 +185,8 @@ looked up beyond them never joins two cards in the Library. A file Kura isn't su
 for the owner,
 whose choice is pinned (an episode Kura can't place asks for its number; a season and number
 the owner gives place it exactly there among the title's seasons, `placing.in_season`, and the
-season goes for the files alike whose names give none), or who sets it aside as
+season goes for the files alike whose names give none, all read one way; a film chosen for one file
+is that file's alone), or who sets it aside as
 not anime, pinned too; the files set aside are listed, and one taken back waits again, looked up
 afresh at the next scan (`Identifier.unignore`). Offline, identification waits for the next scan and
 the scan says so. A title's match can be changed for all its files at once (`Identifier.rematch`),
@@ -215,13 +218,21 @@ Tidying up (`kura/tidy.py`) proposes where every identified video goes: Plex's l
 its own library folder (`kura/core/plan.py` and `kura/core/naming.py`), each title's changes
 together, with copies of one episode compared and all but the best set aside in a "Kura
 quarantine" folder on the same drive. Copies are files of one title's same episode (a file
-holding two episodes isn't a copy of one) or of one film; a film in parts (CD1, CD2) is filed as
-its parts (`- pt1`, `- pt2`, as Plex stacks them). A video stays where it is, with the reason,
+holding two episodes isn't a copy of one) or of one film; a film, an episode or a special in parts
+(CD1 and CD2, "Part 1" and "Part 2") is filed as its parts (`- pt1`, `- pt2`, as Plex stacks them),
+and only two files of the same part are copies. A video stays where it is, with the reason,
 when its new name would be too long for Windows (its subtitles' included) or its new folder is
 one scans skip (a link, or a name starting with a dot). A folder on the way that's there already
 keeps its own spelling ("cowboy bebop (1998)"), so the records name files exactly as the disk
 does. The owner keeps the titles they want, and
 may keep the other copy instead.
+
+Which files hold one episode between them, their names say each time it matters (`titles.pieces`,
+by the rules in `kura/core/pieces.py`): Tidy up, a title's episodes (one stands as the worst of its
+pieces does) and Continue watching (each piece is a step) all ask it. Two of them with different
+part numbers are pieces, and so is one past the first where the episode's own title has no part. A
+special's files all counted in brackets from "(1)" on are its pieces, as a scan reads them; an
+episode's are copies, as Windows names them.
 
 A plan is applied only after review, exactly as reviewed: the app sends back each change it
 showed (source, kind and target), and if Kura proposes any of them differently now (a scan or a

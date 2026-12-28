@@ -4,9 +4,11 @@ release date and files, and for a series, its seasons and what's missing (kura/c
 
 import json
 import sqlite3
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from pathlib import PureWindowsPath
 from typing import Literal
 
 from kura.core.about import About, Said
@@ -16,6 +18,7 @@ from kura.core.franchise import Link, own_links
 from kura.core.franchise import franchises as group_franchises
 from kura.core.gaps import Gaps, find_gaps
 from kura.core.media import MediaInfo, media_from_ffprobe
+from kura.core.pieces import pieces_of
 from kura.core.standard import Decision, Method, Standard, decide
 
 type Order = Literal["released", "name", "added", "missing"]
@@ -203,7 +206,7 @@ def episode_statuses(
     conn: sqlite3.Connection, title_id: int, show: Show, standard: Standard, today: date
 ) -> list[EpisodeStatus]:
     """Every episode of the show, specials (season 0) included, with how it stands."""
-    covering: dict[tuple[int, int], sqlite3.Row] = {}
+    covering: dict[tuple[int, int], list[sqlite3.Row]] = defaultdict(list)
     for file in conn.execute(
         """SELECT id, season, episode, episode_end, problem, probe FROM files
            WHERE title_id = ? AND gone_at IS NULL AND season IS NOT NULL
@@ -212,22 +215,68 @@ def episode_statuses(
         (title_id,),
     ):
         for number in range(file["episode"], (file["episode_end"] or file["episode"]) + 1):
-            covering.setdefault((file["season"], number), file)
+            covering[(file["season"], number)].append(file)
+    parts = pieces(conn, title_id)
     gaps = find_gaps(show, held(conn, title_id), today)
     upcoming = set(gaps.upcoming)
     found: list[EpisodeStatus] = []
     for episode in show.episodes:
-        file = covering.get((episode.season, episode.number))
-        if file is None:
+        files = _whole(covering.get((episode.season, episode.number), []), parts)
+        if not files:
             state: State = "upcoming" if episode in upcoming else "missing"
             found.append(EpisodeStatus(episode, state, None, None, None, None))
-        elif file["problem"] or not file["probe"]:
-            found.append(EpisodeStatus(episode, "broken", file["id"], file["problem"], None, None))
-        else:
-            media = media_from_ffprobe(json.loads(file["probe"]))
-            decision = decide(media, standard)
-            state = "ready" if decision.method is Method.RENAME else "to convert"
-            found.append(EpisodeStatus(episode, state, file["id"], None, media, decision))
+            continue
+        standing = [_standing(episode, file, standard) for file in files]
+        found.append(max(standing, key=lambda status: _WORSE.index(status.state)))
+    return found
+
+
+_WORSE: tuple[State, ...] = ("ready", "to convert", "broken")
+
+
+def _whole(files: Sequence[sqlite3.Row], parts: Mapping[int, int]) -> list[sqlite3.Row]:
+    """The files that make an episode whole: the first of its copies, or for one in several files
+    the first copy of each of its pieces (`parts`), in their order."""
+    if whole := [file for file in files if file["id"] not in parts]:
+        return whole[:1]
+    first: dict[int, sqlite3.Row] = {}
+    for file in files:
+        first.setdefault(parts[file["id"]], file)
+    return [first[piece] for piece in sorted(first)]
+
+
+def _standing(episode: Episode, file: sqlite3.Row, standard: Standard) -> EpisodeStatus:
+    """How an episode stands by one of its files."""
+    if file["problem"] or not file["probe"]:
+        return EpisodeStatus(episode, "broken", file["id"], file["problem"], None, None)
+    media = media_from_ffprobe(json.loads(file["probe"]))
+    decision = decide(media, standard)
+    state: State = "ready" if decision.method is Method.RENAME else "to convert"
+    return EpisodeStatus(episode, state, file["id"], None, media, decision)
+
+
+def pieces(conn: sqlite3.Connection, title_id: int | None = None) -> dict[int, int]:
+    """Which piece of its episode each video is, by its file's id, for the episodes in several
+    files ("Part 1", "Part 2"; kura/core/pieces.py): a title's, or the whole library's."""
+    rows = conn.execute(
+        """SELECT f.id, f.path, f.title_id, f.season, f.episode, e.name, t.kind,
+                  COUNT(*) OVER (PARTITION BY f.title_id, f.season, f.episode) AS together
+           FROM files AS f JOIN titles AS t ON t.id = f.title_id
+           LEFT JOIN episodes AS e
+             ON e.title_id = f.title_id AND e.season = f.season AND e.number = f.episode
+           WHERE f.gone_at IS NULL AND f.season IS NOT NULL AND f.episode IS NOT NULL
+             AND (:title IS NULL OR f.title_id = :title)""",
+        {"title": title_id},
+    ).fetchall()
+    spots: dict[tuple[int, int, int], list[sqlite3.Row]] = defaultdict(list)
+    for row in rows:
+        if row["together"] > 1:
+            spots[(row["title_id"], row["season"], row["episode"])].append(row)
+    found: dict[int, int] = {}
+    for files in spots.values():
+        names = {row["id"]: PureWindowsPath(row["path"]).stem for row in files}
+        special = files[0]["season"] == 0 or files[0]["kind"] in ("ova", "special")
+        found |= pieces_of(names, files[0]["name"], special=special)
     return found
 
 

@@ -464,7 +464,13 @@ Everything decided so far. Don't ask again; change only with the owner.
   docs/stack/tmdb.md; built 2026-10-13 at the owner's word), results map to TMDB IDs, low
   confidence goes to a review screen, and manual fixes are pinned so a rescan never undoes
   them. A series' special its show's list doesn't name is looked up by its own name, as an OVA
-  or special of its own. An animated show or film AniList doesn't list at all (The Red Turtle,
+  or special of its own. A long show's seasons are found by their own names too, and its episodes
+  and specials by their own titles, which count over a release's numbers; a special can be one of
+  several in a file, or come in several files, which are its parts and never copies (the owner,
+  2026-12-28, of their Pokémon, seasons 1 to 25 and all its films: "not all movies & series picked
+  up (pokemon)", "specials - etither single or multiple files"). A wrong sure match is worse than a
+  question: what the names can't tell waits, and without a TMDB key so do a long show's later
+  seasons. An animated show or film AniList doesn't list at all (The Red Turtle,
   a Studio Ghibli co-production: the owner, 2026-10-28, "Not able to find it with either of
   these names") is TMDB's alone, a title with no AniList entry, taken without asking only when
   the files' year is its year; AniList's namesake of a TMDB find comes first. The manami

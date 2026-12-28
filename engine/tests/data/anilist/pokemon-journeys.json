@@ -1,0 +1,439 @@
+{
+ "data": {
+  "Page": {
+   "media": [
+    {
+     "id": 112153,
+     "format": "TV",
+     "episodes": 136,
+     "duration": 24,
+     "status": "FINISHED",
+     "startDate": {
+      "year": 2019,
+      "month": 11,
+      "day": 17
+     },
+     "endDate": {
+      "year": 2022,
+      "month": 12,
+      "day": 16
+     },
+     "title": {
+      "romaji": "Pocket Monsters (2019)",
+      "english": "Pokémon Journeys: The Series",
+      "native": "ポケットモンスター (2019)"
+     },
+     "synonyms": [
+      "Pokemon (2019)",
+      "Pokémon (2019)",
+      "Pokémon Reiser: Serien",
+      "Pokémon Reisen: Die Serie",
+      "Viajes Pokémon",
+      "Pokémon, les voyages",
+      "Jornadas Pokémon",
+      "Pokémon: Podróże – Seria",
+      "Pokémon Master Journeys",
+      "Pokémon Ultimate Journeys",
+      "Pokémon: Resan Serien",
+      "פוקימון: מסעות: הסדרה"
+     ],
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx112153-LK1lpFz3vlvl.png"
+     },
+     "nextAiringEpisode": null,
+     "relations": {
+      "edges": [
+       {
+        "relationType": "PREQUEL",
+        "node": {
+         "id": 97634,
+         "type": "ANIME",
+         "format": "TV",
+         "startDate": {
+          "year": 2016,
+          "month": 11,
+          "day": 17
+         },
+         "title": {
+          "romaji": "Pocket Monsters Sun & Moon",
+          "english": "Pokémon the Series: Sun & Moon"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 142794,
+         "type": "ANIME",
+         "format": "SPECIAL",
+         "startDate": {
+          "year": 2022,
+          "month": 1,
+          "day": 21
+         },
+         "title": {
+          "romaji": "Pocket Monsters (2019): Kami to Yobareshi Arceus",
+          "english": "Pokémon: The Arceus Chronicles"
+         }
+        }
+       },
+       {
+        "relationType": "SEQUEL",
+        "node": {
+         "id": 158870,
+         "type": "ANIME",
+         "format": "TV",
+         "startDate": {
+          "year": 2023,
+          "month": 1,
+          "day": 13
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Mezase Pokémon Master",
+          "english": "Pokémon: To Be a Pokémon Master: Ultimate Journeys: The Series"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": 527,
+     "format": "TV",
+     "episodes": 276,
+     "duration": 24,
+     "status": "FINISHED",
+     "startDate": {
+      "year": 1997,
+      "month": 4,
+      "day": 1
+     },
+     "endDate": {
+      "year": 2002,
+      "month": 11,
+      "day": 14
+     },
+     "title": {
+      "romaji": "Pocket Monsters",
+      "english": "Pokémon",
+      "native": "ポケットモンスター"
+     },
+     "synonyms": [
+      "Pokemon",
+      "Pokémon the Series",
+      "Pokémon: Indigo League",
+      "Pokémon: Adventures on the Orange Islands",
+      "Pokémon: The Johto Journeys",
+      "Pokémon: Johto League Champions",
+      "Pokémon: Master Quest",
+      "ポケモン",
+      "Pokémon Serien: Begynnelsen",
+      "פוקימון",
+      "Serial Pokémon: Liga Indigo",
+      "Покемон"
+     ],
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b527-t6dBVJ5OVcXK.png"
+     },
+     "nextAiringEpisode": null,
+     "relations": {
+      "edges": [
+       {
+        "relationType": "SEQUEL",
+        "node": {
+         "id": 1564,
+         "type": "ANIME",
+         "format": "TV",
+         "startDate": {
+          "year": 2002,
+          "month": 11,
+          "day": 21
+         },
+         "title": {
+          "romaji": "Pocket Monsters Advanced Generation",
+          "english": "Pokémon the Series: Ruby and Sapphire"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 528,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 1998,
+          "month": 7,
+          "day": 18
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Mewtwo no Gyakushuu",
+          "english": "Pokémon: The First Movie"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 1117,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 1999,
+          "month": 7,
+          "day": 17
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Maboroshi no Pokémon Lugia Bakutan",
+          "english": "Pokémon the Movie 2000"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 1118,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 2000,
+          "month": 7,
+          "day": 8
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Kesshoutou no Teiou ENTEI",
+          "english": "Pokémon 3: The Movie"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 1119,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 2001,
+          "month": 7,
+          "day": 7
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Celebi Toki wo Koeta Deai",
+          "english": "Pokémon 4Ever"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 1120,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 2002,
+          "month": 7,
+          "day": 13
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Mizu no Miyako no Mamorigami Latias to Latios",
+          "english": "Pokémon Heroes"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 4874,
+         "type": "ANIME",
+         "format": "OVA",
+         "startDate": {
+          "year": 1998,
+          "month": 12,
+          "day": 22
+         },
+         "title": {
+          "romaji": "Pikachu no Fuyuyasumi",
+          "english": "Pokémon: Pikachu's Winter Vacation"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 10916,
+         "type": "ANIME",
+         "format": "OVA",
+         "startDate": {
+          "year": 1999,
+          "month": 12,
+          "day": 22
+         },
+         "title": {
+          "romaji": "Pikachu no Fuyuyasumi 2000",
+          "english": "Pokémon: Pikachu's Winter Vacation 2"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 10917,
+         "type": "ANIME",
+         "format": "OVA",
+         "startDate": {
+          "year": 2000,
+          "month": 12,
+          "day": 22
+         },
+         "title": {
+          "romaji": "Pichu to Pikachu no Fuyuyasumi 2001",
+          "english": "Pokémon: Pikachu's Winter Vacation (2001)"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 106287,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 2019,
+          "month": 7,
+          "day": 12
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Mewtwo no Gyakushuu EVOLUTION",
+          "english": "Pokémon: Mewtwo Strikes Back—Evolution"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 1709,
+         "type": "ANIME",
+         "format": "SPECIAL",
+         "startDate": {
+          "year": 2000,
+          "month": 12,
+          "day": 30
+         },
+         "title": {
+          "romaji": "Pocket Monsters: Mewtwo! Ware wa Koko ni Ari",
+          "english": "Pokémon: Mewtwo Returns"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 1525,
+         "type": "ANIME",
+         "format": "SPECIAL",
+         "startDate": {
+          "year": 2001,
+          "month": 12,
+          "day": 30
+         },
+         "title": {
+          "romaji": "Pocket Monsters Crystal: Raikou Ikazuchi no Densetsu",
+          "english": "Pokémon: The Legend of Thunder!"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 216167,
+         "type": "ANIME",
+         "format": "MOVIE",
+         "startDate": {
+          "year": 2027,
+          "month": null,
+          "day": null
+         },
+         "title": {
+          "romaji": "Pokémon: Wild Card",
+          "english": null
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": 158870,
+     "format": "TV",
+     "episodes": 11,
+     "duration": 24,
+     "status": "FINISHED",
+     "startDate": {
+      "year": 2023,
+      "month": 1,
+      "day": 13
+     },
+     "endDate": {
+      "year": 2023,
+      "month": 3,
+      "day": 24
+     },
+     "title": {
+      "romaji": "Pocket Monsters: Mezase Pokémon Master",
+      "english": "Pokémon: To Be a Pokémon Master: Ultimate Journeys: The Series",
+      "native": "ポケットモンスター　めざせポケモンマスター"
+     },
+     "synonyms": [
+      "Pokémon: Aim to be a Pokémon Master",
+      "Pokémon: Zostać Mistrzem Pokémonów",
+      "Pokémon: Att Vara En Pokémon-Mästare",
+      "Pokémon: Å Være En Pokémonmester",
+      "פוקמון: להיות מאסטר פוקמון: מסעות אולטימטיביים: הסדרה"
+     ],
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx158870-RJfWBtOFJ6tr.jpg"
+     },
+     "nextAiringEpisode": null,
+     "relations": {
+      "edges": [
+       {
+        "relationType": "PREQUEL",
+        "node": {
+         "id": 112153,
+         "type": "ANIME",
+         "format": "TV",
+         "startDate": {
+          "year": 2019,
+          "month": 11,
+          "day": 17
+         },
+         "title": {
+          "romaji": "Pocket Monsters (2019)",
+          "english": "Pokémon Journeys: The Series"
+         }
+        }
+       },
+       {
+        "relationType": "SIDE_STORY",
+        "node": {
+         "id": 152282,
+         "type": "MANGA",
+         "format": "MANGA",
+         "startDate": {
+          "year": 2020,
+          "month": 4,
+          "day": 4
+         },
+         "title": {
+          "romaji": "#AniPoke After Story",
+          "english": null
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

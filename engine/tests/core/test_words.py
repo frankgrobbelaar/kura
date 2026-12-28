@@ -1,0 +1,98 @@
+"""Comparing names, and taking them apart."""
+
+import pytest
+
+from kura.core.words import (
+    after_name,
+    before_name,
+    both_names,
+    numbered,
+    short_for,
+    with_year,
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "year"),
+    [
+        ("Akira 1988", "Akira", 1988),
+        ("Akira (1988)", "Akira", 1988),
+        ("  Akira [1988] ", "Akira", 1988),
+        ("Pokemon 2000", "Pokemon", 2000),  # or its name: both are looked for
+        ("Akira", "Akira", None),
+        ("1988", "1988", None),
+        ("Eureka Seven 7", "Eureka Seven 7", None),
+    ],
+)
+def test_a_year_after_a_name(text: str, name: str, year: int | None):
+    assert with_year(text) == (name, year)
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "rest"),
+    [
+        ("Pokémon - Mewtwo Returns", "Pokemon", "Mewtwo Returns"),
+        ("Pokemon: The Johto Journeys", "Pokémon", "The Johto Journeys"),
+        ("Pokemon", "Pokémon", ""),
+        ("Pokemonster", "Pokémon", None),
+        ("Re:ZERO - 05", "Re:Zero", "05"),
+        ("Pokemon", "", None),
+    ],
+)
+def test_what_a_text_says_after_a_name(text: str, name: str, rest: str | None):
+    assert after_name(text, name) == rest
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("Kizumonogatari II", "kizumonogatari 2"),
+        ("Kizumonogatari Part 2: Nekketsu", "kizumonogatari 2 nekketsu"),
+        ("Pokemon Movie Two", "pokemon movie 2"),
+        ("X no Tenshi", "x no tenshi"),  # a name's first letter is no numeral
+        ("Part of It", "part of it"),
+        ("Akira", "akira"),
+    ],
+)
+def test_a_names_number_is_compared_in_digits(text: str, words: str):
+    assert numbered(text) == words
+
+
+def test_a_name_with_another_in_brackets_gives_both():
+    assert both_names("Boku no Hero Academia (My Hero Academia)") == (
+        "Boku no Hero Academia (My Hero Academia)",
+        "Boku no Hero Academia",
+        "My Hero Academia",
+    )
+    assert both_names("Akira (1988)") == ("Akira (1988)",)
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "before"),
+    [
+        ("Low Tide - Quiet Hours", "Quiet Hours", "Low Tide"),
+        ("Low Tide Quiet Hours", "quiet hours", "Low Tide"),
+        ("Low Tide (Marée d'Hiver)", "Maree d'Hiver", "Low Tide"),
+        ("Quiet Hours", "Quiet Hours", ""),
+        ("Quiet Hours - Low Tide", "Quiet Hours", None),
+    ],
+)
+def test_what_a_text_says_before_a_name_it_ends_with(text: str, name: str, before: str | None):
+    assert before_name(text, name) == before
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "short"),
+    [
+        ("QH", "Quiet Hours", True),
+        ("thl", "The Harbour Line", True),
+        ("hl", "The Harbour Line", True),
+        ("quiethours", "Quiet Hours", True),
+        ("Quiet", "Quiet Hours", False),
+        ("q", "Quayside", False),
+        ("HQ", "Quiet Hours", False),
+        ("Quiet Hours", "Quiet Hours", False),
+    ],
+)
+def test_a_name_in_short_is_its_initials_or_without_its_spaces(text: str, name: str, short: bool):
+    assert short_for(text, name) is short

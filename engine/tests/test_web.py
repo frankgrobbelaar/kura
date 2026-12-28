@@ -124,6 +124,15 @@ def test_no_internet_is_an_error_in_words():
         service(web, Clock()).json("GET", URL)
 
 
+def test_an_error_names_the_service_it_came_from():
+    refused = FakeWeb({f"GET {URL}": reply({}, 400)})
+
+    for web in (FakeWeb(offline=True), refused):
+        with pytest.raises(WebError) as raised:
+            service(web, Clock()).json("GET", URL)
+        assert raised.value.service == "TMDB"
+
+
 def test_a_json_payload_is_sent_as_json():
     web = FakeWeb({f"POST {URL}": {"data": {}}})
 

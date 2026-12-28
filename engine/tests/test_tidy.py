@@ -320,6 +320,51 @@ def test_a_film_in_two_files_is_filed_as_its_two_parts(
     assert proposal.duplicates == ()
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Cowboy Bebop - The Movie (2001)/CD{}/Cowboy Bebop - The Movie",
+        "Cowboy Bebop - The Movie (2001)/Disc {}/Cowboy Bebop - The Movie (2001)",
+        "Cowboy Bebop - The Movie (2001) CD{}/Cowboy Bebop - The Movie (2001)",
+        "Cowboy Bebop - The Movie (2001)/Cowboy Bebop - The Movie (2001) ({} of 2)",
+        "Cowboy Bebop - The Movie (2001) {} of 2",
+    ],
+)
+def test_a_film_in_a_folder_for_each_of_its_discs_is_filed_as_its_parts(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path, name: str
+):
+    # As copies of one film, all but one would be set aside.
+    library(conn, root, [f"Movies/{name.format(part)}.avi" for part in (1, 2)], minutes=58)
+    credentials.save(paths, "tmdb", "a-test-key")
+    identify(paths, conn, internet())
+
+    proposal = propose(conn, day=NOW.date())
+
+    assert [p.change.target.name for p in proposal.changes] == [
+        "Cowboy Bebop - The Movie (2001) - pt1.avi",
+        "Cowboy Bebop - The Movie (2001) - pt2.avi",
+    ]
+    assert proposal.duplicates == ()
+
+
+def test_a_special_in_two_files_is_filed_as_its_two_parts(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = [f"Pokemon/Specials/Mewtwo Returns - Part {part}.avi" for part in ("One", "Two")]
+    library(conn, root, names, minutes=38)
+    identify(paths, conn, internet())
+
+    proposal = propose(conn, day=NOW.date())
+
+    season = r"TV\Pokémon (1997)\Season 00\Pokémon (1997)"
+    assert [str(p.change.target.relative_to(root)) for p in proposal.changes] == [
+        rf"{season} - S00E01 - Mewtwo Returns - pt1.avi",
+        rf"{season} - S00E01 - Mewtwo Returns - pt2.avi",
+    ]
+    assert proposal.duplicates == ()
+
+
 def test_one_file_named_part_2_is_a_whole_film(
     paths: DataPaths, conn: sqlite3.Connection, root: Path
 ):

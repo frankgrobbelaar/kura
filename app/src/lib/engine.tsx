@@ -1246,13 +1246,13 @@ export interface WaitingFile {
 export const useReview = (title: number | null = null) =>
   useEngineQuery<WaitingFile[]>(title === null ? "/review" : `/review?title=${title}`);
 /**
- * AniList's entries for `text`, scored against one file, and the show or film TMDB finds by it that
- * AniList doesn't list; asked only for two letters or more. The last answer stays on screen while
- * the next loads.
+ * AniList's entries for `text`, scored against one file as what the owner says it is (`kind`), and
+ * the show or film TMDB finds by it that AniList doesn't list; asked only for two letters or more.
+ * The last answer stays on screen while the next loads.
  */
-export const useMatchSearch = (fileId: number, text: string) =>
+export const useMatchSearch = (fileId: number, text: string, kind: Choice["kind"]) =>
   useEngineQuery<Guess[]>(
-    `/review/${fileId}/search?q=${encodeURIComponent(text.trim())}`,
+    `/review/${fileId}/search?q=${encodeURIComponent(text.trim())}&kind=${kind}`,
     undefined,
     text.trim().length >= 2,
     true,
@@ -1272,7 +1272,7 @@ export interface Choice {
   tmdbType?: "tv" | "movie" | null;
   tmdbId?: number | null;
   kind: "episode" | "movie" | "special";
-  /** Other files that are the same anime, numbered from their names. */
+  /** Other files that are the same anime, each placed by its own name. */
   also?: number[];
   /** The title whose match changes, all its files at once (instead of `also`). */
   title?: number;

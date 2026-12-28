@@ -8,6 +8,70 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+### Added
+- A long show's seasons are found however they're named, tried with Pokémon's 25 seasons: by
+  number, by a season's own name ("Pokemon Orange Islands", or a folder "02 - Orange Islands" in
+  the show's), as a series of their own that runs through several of TMDB's seasons ("Pokemon The
+  Johto Journeys", 1 to 158), and by the episodes' own titles when the files call the show
+  something else. The later seasons need your TMDB key, as AniList doesn't say where each begins.
+- Specials and OVAs are found by their own names, alone, after the show's, or in its folder
+  ("Mewtwo Returns Special"), and one that comes every year by its year. One file can hold several
+  ("S00E01-E02", or a story TMDB lists in parts), and one special or episode can come in several
+  files ("Part 1" and "Part 2", "CD1" and "CD2"): they play one after the other, and Tidy up names
+  them "- pt1" and "- pt2".
+- A short series or an OVA named in parts is found ("Golden Boy OVA - Part 1", "Golden Boy 1of6").
+  When a film has the same name, the year in the files' names says which it is, and without one Kura
+  asks.
+- A film is looked for among all of its series' films as well, so one numbered in a list ("03 -
+  Pokemon 3 - The Movie"), or named by its own title alone in the series' folder, is found.
+- More ways of writing a name are read: "01 - Pokemon, I Choose You!" in a season's folder, a
+  title before its number, "Season Three Episode 4", specials written "Mewtwo Returns (TV
+  Special)", season folders in German, French, Spanish and Italian ("Staffel 1", "Saison 1"), a
+  folder of several seasons numbered "101" and "201" on, the numbers Windows gives files renamed
+  together, and films in "CD1" and "CD2" folders.
+
+### Changed
+- The next scan looks up every video again, except the ones you matched yourself, to put right
+  what Kura missed or mixed up before.
+- "Which anime is this?" searches for what you say the file is, an episode, a film or a special,
+  and finds more by the name you type, a season's own name too. A film you pick is for that file
+  and its other parts, not for every file like it. A season you give a whole folder counts on into
+  the next ones when its files do. The show whose folder a video is in is one of its guesses.
+- A long run of episodes reads shorter there: "Episodes 04 to 07 and 09".
+
+### Fixed
+- Tidy up took the parts of a special or an episode for copies of each other, and would have set
+  all but one of them aside.
+- A name with an accent ("Pokémon (1997)") found nothing on AniList, and does now.
+- Season folders with more than a number in their names, and folders counted from 1 again in each
+  part of a show, put their files into season 1. They go into their own season now, or wait for
+  you when nothing says which it is.
+- A season's folder whose files give the season in their numbers ("Season 1\101") starts with
+  that season's first episode, not the show's 101st.
+- A video of two episodes named "S01E01+02", "S01E01 & E02" or "S01E01 - S01E02" is both of them,
+  not only the first.
+- Two shows' folders called the same ("First Season"), and two films' disc titles, are no longer
+  looked up as one.
+- Films of one series whose names differ by a number are no longer taken for each other, nor
+  numbered films in a folder of films for a series' episodes.
+- Without a TMDB key, a later season's episodes ("S05E06") no longer go in among the first
+  season's: they wait for you.
+- Episodes a release numbers its own way go where their own titles say, and a special counted
+  among them goes with the specials.
+- An episode kept twice, once as "S01E05" and once as "05", is a duplicate in Tidy up, and no longer
+  two videos that wait for you.
+- "Pokemon (1997) - Mega Evolution Special 2" is a special, not episode 2.
+- A trailer or a menu beside a season's episodes ("Trailer 2") is set aside as an extra, and no
+  longer waits for you.
+- A series and its remake of another year ("Fruits Basket (2001)" and "Fruits Basket (2019)") are
+  looked up apart, not as one.
+- Videos named by their place on a disc ("Akira_t00") are looked up by the folder they're in, not
+  read as episode 1.
+- A year in an episode's name or after its number no longer makes its show a different one.
+- One name AniList or TMDB can't answer for no longer leaves every other video waiting for the next
+  scan. It's asked about again then, where a moment without TMDB used to leave it to you for good.
+- Adding your TMDB key looks up the videos that already wait for a match as well.
+
 ## 1.9.1 - 2026-12-23
 
 ### Fixed

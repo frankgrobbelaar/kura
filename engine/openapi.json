@@ -1841,7 +1841,7 @@
     "/review/{file_id}/search": {
       "get": {
         "summary": "Search Anilist",
-        "description": "AniList's entries for a name, scored against this file, and with a TMDB key the show or\nfilm TMDB finds by it that AniList doesn't list.",
+        "description": "AniList's entries for a name, scored against this file as what the owner says it is\n(`kind`), and with a TMDB key the show or film TMDB finds by it that AniList doesn't list.",
         "operationId": "search_anilist_review__file_id__search_get",
         "security": [
           {
@@ -1865,6 +1865,27 @@
             "schema": {
               "type": "string",
               "title": "Q"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "episode",
+                    "movie",
+                    "special"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           }
         ],

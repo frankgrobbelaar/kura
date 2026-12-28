@@ -56,6 +56,36 @@ class TestEpisodes:
 
         assert path.name == "Naruto Shippuden (2007) - S01E01-E02.mkv"
 
+    def test_an_episode_in_several_files_has_its_parts_numbered(self):
+        path = episode_path(
+            LIBRARY,
+            "Dragon Ball Z",
+            1989,
+            season=0,
+            episode=1,
+            title="Bardock",
+            part=2,
+            extension=".avi",
+        )
+
+        assert path.name == "Dragon Ball Z (1989) - S00E01 - Bardock - pt2.avi"
+
+    def test_a_title_is_shortened_before_its_part_is_left_out(self):
+        path = episode_path(
+            LIBRARY,
+            "Dragon Ball Z",
+            1989,
+            season=0,
+            episode=1,
+            title="The Father of Goku " * 20,
+            part=2,
+            extension=".avi",
+        )
+
+        assert path.name.startswith("Dragon Ball Z (1989) - S00E01 - The Father of Goku The")
+        assert path.name.endswith(" - pt2.avi")
+        assert len(str(path)) <= MAX_PATH
+
     def test_specials_go_to_season_00(self):
         path = episode_path(
             LIBRARY, "Dragon Ball Z", 1989, season=0, episode=1, title="Bardock", extension=".mkv"

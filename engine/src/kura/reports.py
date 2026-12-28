@@ -16,7 +16,7 @@ from kura import hardware
 from kura.core.catalog import Show
 from kura.core.episodes import EpisodeNumber
 from kura.core.estimate import Estimate, estimate, total
-from kura.core.names import season_of_folder
+from kura.core.folders import is_season_folder
 from kura.core.report import (
     GAP_ANALYSIS_FILE,
     EpisodeState,
@@ -153,8 +153,9 @@ _REPORTED = {
 
 
 def _show_folder(folder: Path) -> Path:
-    """A season's folder ("Season 02", "S02", "Specials") belongs to the show folder above it."""
-    return folder.parent if season_of_folder(folder.name) is not None else folder
+    """A season's folder ("Season 02", "S02", "Season 01 - Indigo League", "Specials") belongs to
+    the show folder above it."""
+    return folder.parent if is_season_folder(folder) else folder
 
 
 def _write(path: Path, text: str) -> bool:

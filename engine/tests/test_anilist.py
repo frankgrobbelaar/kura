@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 from kura.anilist import API, AniList
 from kura.core.catalog import TitleKind
@@ -49,3 +50,64 @@ def test_an_entry_anilist_doesnt_have_is_none():
     )
 
     assert AniList(web).entry(999_999_999) is None
+
+
+def answering(names: dict[str, str]) -> FakeWeb:
+    """AniList as it answers these searches (a saved answer's name each), and nothing for the
+    rest, as it does for a name with a word or a letter none of an entry's names has."""
+
+    def answer(asked: Asked) -> object:
+        variables = asked.payload["variables"]
+        assert isinstance(variables, dict)
+        file = names.get(str(cast("dict[str, object]", variables)["search"]))
+        return saved(file) if file else {"data": {"Page": {"media": []}}}
+
+    return FakeWeb({f"POST {API}": answer})
+
+
+def searched(web: FakeWeb) -> list[str]:
+    """The names AniList was asked for, in order."""
+    asked: list[str] = []
+    for request in web.asked:
+        variables = request.payload["variables"]
+        assert isinstance(variables, dict)
+        asked.append(str(cast("dict[str, object]", variables)["search"]))
+    return asked
+
+
+def test_a_name_is_asked_for_in_plain_letters():
+    # AniList finds nothing for "Pokémon 4Ever", and the film for "Pokemon 4Ever".
+    web = answering({"Pokemon 4Ever": "cowboy-bebop"})
+
+    assert AniList(web).search("Pokémon 4Ever")
+
+    assert searched(web) == ["Pokemon 4Ever"]
+
+
+def test_a_name_only_found_as_it_is_written_is_asked_for_so():
+    web = answering({"Pokémon": "cowboy-bebop"})
+
+    assert AniList(web).search("Pokémon")
+
+    assert searched(web) == ["Pokemon", "Pokémon"]
+
+
+def test_a_japanese_name_is_asked_for_as_it_is():
+    # Its marks are its letters (ガ isn't カ), and "½" isn't "1/2".
+    web = answering({})
+    anilist = AniList(web)
+
+    anilist.search("機動戦士ガンダム")
+    anilist.search("Ranma ½")
+
+    assert searched(web) == ["機動戦士ガンダム", "Ranma ½"]
+
+
+def test_a_series_films_are_asked_for_all_at_once():
+    web = answering({"Pokemon": "pokemon-films"})
+
+    found = AniList(web).films("Pokémon")
+
+    assert {entry.kind for entry in found} == {TitleKind.MOVIE}
+    assert len(found) == 18
+    assert "format: MOVIE" in str(web.asked[0].payload["query"])

@@ -29,6 +29,7 @@ class EpisodeOf:
     episode: int
     last_episode: int | None = None
     title: str | None = None
+    part: int | None = None  # one part of an episode that comes in several files
     title_id: int | None = None  # the library's title, when known: two shows of one name differ
 
 
@@ -273,6 +274,7 @@ def _target(placed: PlacedFile, library: PurePath) -> PurePath:
                 episode=episode.episode,
                 last_episode=episode.last_episode,
                 title=episode.title,
+                part=episode.part,
                 extension=extension,
             )
         case MovieOf() as movie:
@@ -283,7 +285,7 @@ def _target(placed: PlacedFile, library: PurePath) -> PurePath:
 
 def copy_key(identity: Identity) -> tuple[object, ...]:
     """What makes two files copies of each other: the same episode, or the same movie (or the
-    same part of it). Files with one key are copies."""
+    same part of either). Files with one key are copies."""
     match identity:
         case EpisodeOf() as episode:
             return (
@@ -293,6 +295,7 @@ def copy_key(identity: Identity) -> tuple[object, ...]:
                 episode.season,
                 episode.episode,
                 episode.last_episode,  # a file holding two episodes isn't a copy of one
+                episode.part,
             )
         case MovieOf() as movie:
             return ("movie", movie.title_id or movie.title.casefold(), movie.year, movie.part)
@@ -322,9 +325,10 @@ def _label(identity: Identity) -> str:
             code = f"S{episode.season:02d}E{episode.episode:02d}"
             if episode.last_episode is not None:
                 code += f"-E{episode.last_episode:02d}"
-            return f"{episode.show} · {code}"
+            label = f"{episode.show} · {code}"
         case MovieOf() as movie:
-            return f"{movie.title} · part {movie.part}" if movie.part else movie.title
+            label = movie.title
+    return f"{label} · part {identity.part}" if identity.part else label
 
 
 def _lowercase_first(text: str) -> str:
