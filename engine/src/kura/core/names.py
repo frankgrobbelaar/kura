@@ -952,7 +952,7 @@ _ARTICLES = frozenset({"the", "a", "an"})
 _LETTER = re.compile(r"[^\W\d_]")
 _LISTED_FIRST = re.compile(r"(?P<number>\d{1,4})\s+[-–]\s+(?=\S)")
 _FILM_PART = re.compile(
-    r"(?:^|[\s._(\[-])(?:(?:cd|dis[ck]|dvd|part|pt)[\s._-]?(?P<number>\d{1,2})(?:\s*of\s*\d{1,2})?"
+    r"(?:^|[\s._(\[-])(?:(?:cd|dis[ck]|dvd|part|pt)[\s._-]?\d{1,2}(?:\s*of\s*\d{1,2})?"
     r"|(?P<nth>\d{1,2})[\s._]*of[\s._]*\d{1,2})[)\]]?$",
     re.IGNORECASE,
 )
@@ -1282,15 +1282,6 @@ def counted_as(parsed: ParsedName) -> str:
     if found := _LAST_NUMBER.search(own):
         return normalize(own[: found.start()])
     return "" if parsed.episode is not None else normalize(own)
-
-
-def film_part(path: PurePath) -> int | None:
-    """Which part of a film in several files a video is, from the end of its name ("CD1", "pt1",
-    "Part 2", "2 of 3") or the disc its folder is of ("Akira (1988)\\CD2"). None for a film in one
-    file."""
-    if found := _FILM_PART.search(without_copy_marker(path.stem)[0]):
-        return int(found["number"] or found["nth"])
-    return read_folders(path).disc
 
 
 def _a_seasons_disc(stem: str, folders: Folders) -> bool:

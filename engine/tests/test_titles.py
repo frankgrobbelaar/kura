@@ -305,6 +305,33 @@ def test_an_episode_in_several_files_is_broken_when_one_of_them_is(
     assert state() == "broken"
 
 
+def test_a_whole_copy_that_wont_play_gives_way_to_its_parts_that_do(
+    client: TestClient, conn: sqlite3.Connection, root: Path
+):
+    names = ["Paper Kites/Paper Kites - S01E01.mkv"]
+    names += [f"Paper Kites/Paper Kites - S01E01 - Part {n}.mkv" for n in (1, 2)]
+    library(conn, root, names)
+    with conn:
+        conn.execute("INSERT INTO titles (id, kind, name) VALUES (1, 'series', 'Paper Kites')")
+        conn.execute("INSERT INTO episodes (title_id, season, number) VALUES (1, 1, 1)")
+        conn.execute("UPDATE files SET title_id = 1, matched = 'sure', season = 1, episode = 1")
+
+    def state(broken: str) -> str:
+        with conn:
+            conn.execute(
+                "UPDATE files SET problem = CASE WHEN path LIKE ? THEN 'It ends early' END",
+                (f"%{broken}.mkv",),
+            )
+        [episode] = client.get("/titles/1").json()["episodes"]
+        return episode["state"]
+
+    assert state("S01E01") == "to convert"  # as every SD video here is
+    assert state("Part 2") == "to convert"  # the whole of it plays
+    with conn:
+        conn.execute("UPDATE files SET gone_at = seen_at WHERE path LIKE '%Part 1.mkv'")
+    assert state("S01E01") == "broken"  # half of it is all that plays
+
+
 def test_the_files_of_an_episode_in_several_come_in_their_order(
     client: TestClient, conn: sqlite3.Connection, root: Path
 ):

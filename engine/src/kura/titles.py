@@ -18,7 +18,7 @@ from kura.core.franchise import Link, own_links
 from kura.core.franchise import franchises as group_franchises
 from kura.core.gaps import Gaps, find_gaps
 from kura.core.media import MediaInfo, media_from_ffprobe
-from kura.core.pieces import pieces_of
+from kura.core.pieces import File, Story, pieces_of
 from kura.core.standard import Decision, Method, Standard, decide
 
 type Order = Literal["released", "name", "added", "missing"]
@@ -235,19 +235,29 @@ _WORSE: tuple[State, ...] = ("ready", "to convert", "broken")
 
 
 def _whole(files: Sequence[sqlite3.Row], parts: Mapping[int, int]) -> list[sqlite3.Row]:
-    """The files that make an episode whole: the first of its copies, or for one in several files
-    the first copy of each of its pieces (`parts`), in their order."""
-    if whole := [file for file in files if file["id"] not in parts]:
-        return whole[:1]
+    """The files that make an episode whole: the first of its copies that hold all of it, or the
+    first copy of each of its pieces (`parts`), in their order, when they alone play."""
+    whole = [file for file in files if file["id"] not in parts]
     first: dict[int, sqlite3.Row] = {}
     for file in files:
-        first.setdefault(parts[file["id"]], file)
-    return [first[piece] for piece in sorted(first)]
+        if file["id"] in parts:
+            first.setdefault(parts[file["id"]], file)
+    pieces = [first[piece] for piece in sorted(first)]
+    if not whole:
+        return pieces
+    together = len(first) > 1 and set(first) == set(range(1, len(first) + 1))
+    if _broken(whole[0]) and together and not any(_broken(file) for file in pieces):
+        return pieces
+    return whole[:1]
+
+
+def _broken(file: sqlite3.Row) -> bool:
+    return bool(file["problem"]) or not file["probe"]
 
 
 def _standing(episode: Episode, file: sqlite3.Row, standard: Standard) -> EpisodeStatus:
     """How an episode stands by one of its files."""
-    if file["problem"] or not file["probe"]:
+    if _broken(file):
         return EpisodeStatus(episode, "broken", file["id"], file["problem"], None, None)
     media = media_from_ffprobe(json.loads(file["probe"]))
     decision = decide(media, standard)
@@ -256,28 +266,52 @@ def _standing(episode: Episode, file: sqlite3.Row, standard: Standard) -> Episod
 
 
 def pieces(conn: sqlite3.Connection, title_id: int | None = None) -> dict[int, int]:
-    """Which piece of its episode each video is, by its file's id, for the episodes in several
-    files ("Part 1", "Part 2"; kura/core/pieces.py): a title's, or the whole library's."""
+    """Which piece of its episode or film each video is, by its file's id, for the ones that are
+    a piece ("Part 1", "CD2"; kura/core/pieces.py): a title's, or the whole library's."""
     rows = conn.execute(
-        """SELECT f.id, f.path, f.title_id, f.season, f.episode, e.name, t.kind,
-                  COUNT(*) OVER (PARTITION BY f.title_id, f.season, f.episode) AS together
+        """SELECT f.id, f.path, f.duration, f.size, f.title_id, f.season, f.episode, f.episode_end,
+                  t.name, t.kind, t.tmdb_type, t.minutes,
+                  e.name AS episode_name, e.minutes AS episode_minutes
            FROM files AS f JOIN titles AS t ON t.id = f.title_id
            LEFT JOIN episodes AS e
              ON e.title_id = f.title_id AND e.season = f.season AND e.number = f.episode
-           WHERE f.gone_at IS NULL AND f.season IS NOT NULL AND f.episode IS NOT NULL
-             AND (:title IS NULL OR f.title_id = :title)""",
+           WHERE f.gone_at IS NULL AND (:title IS NULL OR f.title_id = :title)""",
         {"title": title_id},
     ).fetchall()
-    spots: dict[tuple[int, int, int], list[sqlite3.Row]] = defaultdict(list)
+    held: dict[tuple[object, ...], list[sqlite3.Row]] = defaultdict(list)
     for row in rows:
-        if row["together"] > 1:
-            spots[(row["title_id"], row["season"], row["episode"])].append(row)
+        if is_film(row):
+            held[(row["title_id"],)].append(row)
+        elif row["season"] is not None and row["episode"] is not None:
+            held[tuple(row[key] for key in _SPOT)].append(row)
     found: dict[int, int] = {}
-    for files in spots.values():
-        names = {row["id"]: PureWindowsPath(row["path"]).stem for row in files}
-        special = files[0]["season"] == 0 or files[0]["kind"] in ("ova", "special")
-        found |= pieces_of(names, files[0]["name"], special=special)
+    for files in held.values():
+        found |= pieces_of({row["id"]: _file(row) for row in files}, story_of(files[0]))
     return found
+
+
+_SPOT = ("title_id", "season", "episode", "episode_end")
+
+
+def is_film(row: sqlite3.Row) -> bool:
+    """Whether a row's title (its kind and its `tmdb_type`) is a film."""
+    return row["kind"] == "movie" or row["tmdb_type"] == "movie"
+
+
+def story_of(row: sqlite3.Row) -> Story:
+    """What a video's title lists it as holding: its film, or its episode (`episode_name` and
+    `episode_minutes`), as long as the title's usually are where it has no length of its own."""
+    if is_film(row):
+        return Story(row["name"], row["minutes"], film=True)
+    special = row["season"] == 0 or row["kind"] in ("ova", "special")
+    minutes = row["episode_minutes"] or (None if row["season"] == 0 else row["minutes"])
+    episodes = (row["episode_end"] or row["episode"]) - row["episode"] + 1
+    return Story(row["episode_name"], minutes and minutes * episodes, special=special)
+
+
+def _file(row: sqlite3.Row) -> File:
+    minutes = row["duration"] / 60 if row["duration"] else None
+    return File(PureWindowsPath(row["path"]), minutes, row["size"])
 
 
 def held(conn: sqlite3.Connection, title_id: int) -> list[tuple[int, int, int | None]]:

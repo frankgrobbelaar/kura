@@ -227,12 +227,20 @@ keeps its own spelling ("cowboy bebop (1998)"), so the records name files exactl
 does. The owner keeps the titles they want, and
 may keep the other copy instead.
 
-Which files hold one episode between them, their names say each time it matters (`titles.pieces`,
-by the rules in `kura/core/pieces.py`): Tidy up, a title's episodes (one stands as the worst of its
-pieces does) and Continue watching (each piece is a step) all ask it. Two of them with different
-part numbers are pieces, and so is one past the first where the episode's own title has no part. A
-special's files all counted in brackets from "(1)" on are its pieces, as a scan reads them; an
-episode's are copies, as Windows names them.
+Which files hold one episode or film between them, their names and lengths say each time it matters
+(`titles.pieces`, by the rules in `kura/core/pieces.py`): Tidy up, a title's episodes (one stands as
+the worst of its pieces does, or as a copy of all of it) and Continue watching (each piece is a
+step, unless a copy of all of it was played) all ask it. Two with different numbers are pieces,
+wherever a name gives the number after its episode's own, and so are two in disc folders of their
+own (`The Legend of Thunder\CD2`). One number alone is a piece's when it follows the episode's
+number or title, the title doesn't have it too ("The Kidnapped Riolu (2)") and the file isn't as
+long as all of it. A special's files all counted in brackets from "(1)" on are its pieces; an
+episode's or a film's are copies, as Windows names them, unless they're too short to be.
+
+A copy is set aside only when nothing says it may hold something else (`is_copy`). When the one kept
+is the shorter, when neither is long enough to be all of it, when two copies of one part differ in
+length, or when their names differ by a number, they all stay where they are, with the reason, until
+the owner names the parts ("Part 1") or deletes one.
 
 A plan is applied only after review, exactly as reviewed: the app sends back each change it
 showed (source, kind and target), and if Kura proposes any of them differently now (a scan or a

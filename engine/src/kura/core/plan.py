@@ -15,6 +15,7 @@ from kura.core.copies import Copy, choose_copy
 from kura.core.extensions import is_subtitle, is_video
 from kura.core.library import QUARANTINE_FOLDER, skipped_folder
 from kura.core.naming import MAX_PATH, PathTooLongError, episode_path, movie_path, unique_path
+from kura.core.pieces import File, Story, is_copy, told_by_folder
 
 _TOO_LONG = "The new name would be too long for Windows"
 DELETED = "Deleted"  # the reason of a change that set a video aside because the owner deleted it
@@ -52,6 +53,8 @@ class PlacedFile:
     identity: Identity
     sidecars: tuple[PurePath, ...] = ()  # subtitles beside it, named after it (see sidecars_of)
     root: PurePath | None = None  # its library folder, which it's filed under (else plan_tidy's)
+    # Its episode or film as its list has it, which tells its parts from its copies.
+    story: Story = field(default_factory=Story)
 
 
 def sidecars_of(video: PurePath, names: Iterable[str]) -> tuple[PurePath, ...]:
@@ -111,7 +114,8 @@ def plan_tidy(
     `taken` holds the paths already in use on disk. Every file's current path counts as taken
     too, so a new name never lands on a file that is still there. `keep` holds copies the owner
     chose to keep over the others of the same episode or movie. With `keep_names`, files go into
-    the same folders under the names they have.
+    the same folders under the names they have. Files that may be parts of one video, and no
+    copies of each other, all stay where they are.
     """
     chosen = {str(path).casefold() for path in keep}
     used = {path.casefold() for path in taken} | {str(f.copy.path).casefold() for f in files}
@@ -131,6 +135,11 @@ def plan_tidy(
             why = _lowercase_first(choice.reason)
             if owners := [p for p in group if str(p.copy.path).casefold() in chosen]:
                 kept, why = owners[0], "you chose it"
+            elif doubtful := [p for p in group if p is not kept and not _is_copy(p, kept)]:
+                for placed in group:
+                    path, other = placed.copy.path, (doubtful[0] if placed is kept else kept)
+                    skipped.append((path, _may_be_a_part(path, other.copy.path)))
+                continue
             reason = f"Kept {kept.copy.path.name} instead: {why}"
         own = _claim(kept.sidecars, claimed)  # first, though a dropped copy's name fits them too
         for dropped in group:
@@ -157,7 +166,10 @@ def plan_tidy(
         try:
             target = _target(kept, root)
             if keep_names:
-                target = target.with_name(kept.copy.path.stem + target.suffix)
+                name = kept.copy.path.stem
+                if kept.identity.part and told_by_folder(kept.copy.path, kept.story):
+                    name += f" - pt{kept.identity.part}"  # out of its folder, it says so itself
+                target = target.with_name(name + target.suffix)
         except PathTooLongError:
             skipped.append((kept.copy.path, _TOO_LONG))
             continue
@@ -182,6 +194,22 @@ def plan_tidy(
         moves.extend(going)
     moves.sort(key=lambda change: str(change.target).casefold())
     return Plan(tuple(quarantines + moves), tuple(skipped))
+
+
+def _is_copy(placed: PlacedFile, kept: PlacedFile) -> bool:
+    return is_copy(_file(placed.copy), _file(kept.copy), kept.story, kept.identity.part)
+
+
+def _may_be_a_part(path: PurePath, other: PurePath) -> str:
+    named = other.name if other.name != path.name else f"the one in {other.parent.name}"
+    return f"Kura can't tell if it's a copy of {named} or another part"
+
+
+def _file(copy: Copy) -> File:
+    if copy.media is None:
+        return File(copy.path)
+    seconds = copy.media.duration
+    return File(copy.path, seconds / 60 if seconds else None, copy.media.size)
 
 
 def _hidden(target: PurePath, root: PurePath) -> bool:

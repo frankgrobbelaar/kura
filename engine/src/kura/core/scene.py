@@ -12,7 +12,7 @@ from datetime import date
 # An episode code, one episode's or several's: "S01E05", "s01e05e06", "S01E05-E06", "S01E05-06",
 # "S01E05 + S01E06", "S01 - E05", "1x05", "1x05x06", "1x05-1x06"; and with a version ("S01E05v2")
 # or a part's letter ("S01E05a").
-_EPISODE_CODE = re.compile(
+EPISODE_CODE = re.compile(
     r"(?<![a-z0-9])(?:"
     r"s(?P<season>\d{1,2})(?:[\s._]?-)?[\s._]?(?:episode|ep|e)[\s._-]?(?P<episode>\d{1,4})"
     r"(?:(?:[-+&,~]|\s*[+&]\s*|\s*[-+&,~]\s*(?:s(?P=season)[\s._-]?)?ep?"
@@ -152,7 +152,7 @@ def read_scene(stem: str) -> Scene | None:
     ("Metropolis.2049.2001.1080p"), and so is one past next year. None for a name with none of
     them."""
     stem = _CHECKSUM.sub("", stem)
-    code = _EPISODE_CODE.search(stem)
+    code = EPISODE_CODE.search(stem)
     cut = code.start() if code else len(stem)
     year: int | None = None
     for found in _NAME_YEAR.finditer(stem, 0, cut):

@@ -157,7 +157,7 @@ def _continuing(conn: sqlite3.Connection, title_id: int, played_at: str) -> Cont
     ).fetchall()
     by_id = {row["id"]: row for row in rows}
     # Two copies of an episode are one step: the one played last stands for both, watched once
-    # either is. The files of an episode in several are a step each.
+    # either is. The files of an episode in several are a step each, unless all of it is played.
     parts = pieces(conn, title_id)
     kept, watched = _one_copy(rows, parts)
     videos = [
@@ -196,22 +196,36 @@ def _one_copy(
 ) -> tuple[list[sqlite3.Row], set[int]]:
     """A title's videos with one copy of each episode, or of each of its pieces (the one last
     watched or stopped part way, else the one last looked at, else the first found), and which of
-    those count as watched: an episode is, once any copy of it is."""
-    copies: dict[tuple[int, int, int | None], list[sqlite3.Row]] = {}
+    those count as watched: an episode is, once any copy of it is. Of a copy of all of it and its
+    pieces, the ones played last stand for it, or else the copy."""
+    episodes: dict[tuple[int, int], dict[int | None, list[sqlite3.Row]]] = {}
     kept: list[sqlite3.Row] = []
     for row in rows:
         if row["season"] is None or row["episode"] is None:
             kept.append(row)
         else:
-            spot = (row["season"], row["episode"], parts.get(row["id"]))
-            copies.setdefault(spot, []).append(row)
+            copies = episodes.setdefault((row["season"], row["episode"]), {})
+            copies.setdefault(parts.get(row["id"]), []).append(row)
     watched = {row["id"] for row in kept if _watched(row)}
-    for same in copies.values():
-        best = max(same, key=lambda row: (_counts(row), row["played_at"] or "", -row["id"]))
-        kept.append(best)
-        if any(_watched(row) for row in same):
-            watched.add(best["id"])
+    for copies in episodes.values():
+        best = {
+            piece: max(same, key=lambda row: (_played(row), -row["id"]))
+            for piece, same in copies.items()
+        }
+        seen = {piece for piece, same in copies.items() if any(_watched(row) for row in same)}
+        whole = best.pop(None, None)
+        if len(best) > 1 and seen >= best.keys():
+            seen.add(None)  # every piece of it is
+        if whole is not None and not any(_played(row) > _played(whole) for row in best.values()):
+            best = {None: whole}
+        kept += best.values()
+        watched |= {row["id"] for piece, row in best.items() if piece in seen or None in seen}
     return kept, watched
+
+
+def _played(row: sqlite3.Row) -> tuple[bool, str]:
+    """How a video ranks as the one played last: one only looked at comes after those that count."""
+    return _counts(row), row["played_at"] or ""
 
 
 def _counts(row: sqlite3.Row) -> bool:

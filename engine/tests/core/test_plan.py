@@ -6,6 +6,7 @@ from pathlib import PureWindowsPath
 
 from kura.core.copies import Copy
 from kura.core.media import Audio, MediaInfo, Subtitle, Video
+from kura.core.pieces import Story
 from kura.core.plan import (
     DELETED,
     Change,
@@ -24,11 +25,13 @@ LIBRARY = PureWindowsPath(r"D:\Anime")
 DAY = date(2026, 10, 10)
 
 
-def media(height: int, *, audio: int = 1, subtitles: bool = False) -> MediaInfo:
+def media(
+    height: int, *, audio: int = 1, subtitles: bool = False, minutes: float = 1400 / 60
+) -> MediaInfo:
     video = Video("h264", round(height * 4 / 3), height, Fraction(4, 3), None, 8, False)
     tracks = tuple(Audio("aac", 2, "jpn", False) for _ in range(audio))
     subs = (Subtitle("ass", "eng", True, False),) if subtitles else ()
-    return MediaInfo("mkv", 1400.0, height * 500_000, video, tracks, subs)
+    return MediaInfo("mkv", minutes * 60, height * 500_000, video, tracks, subs)
 
 
 def placed(
@@ -369,6 +372,52 @@ def test_the_parts_of_a_special_are_filed_together_and_a_copy_of_one_is_set_asid
     ]
 
 
+def test_a_file_that_may_be_another_part_is_never_set_aside():
+    # Each is half as long as the episode is, and no name says which half.
+    low_tide = [
+        PlacedFile(
+            Copy(LIBRARY / name, media(height, minutes=12)),
+            BEBOP_2,
+            story=Story("Stray Dog Strut", 24),
+        )
+        for name, height in ((r"x\Stray Dog dawn.avi", 480), (r"x\Stray Dog dusk.mkv", 720))
+    ]
+
+    plan = plan_tidy([placed(r"x\Asteroid Blues.avi", BEBOP_1), *low_tide], LIBRARY, day=DAY)
+
+    assert [c.source.name for c in plan.changes] == ["Asteroid Blues.avi"]
+    assert [(path.name, why) for path, why in plan.skipped] == [
+        (
+            "Stray Dog dawn.avi",
+            "Kura can't tell if it's a copy of Stray Dog dusk.mkv or another part",
+        ),
+        (
+            "Stray Dog dusk.mkv",
+            "Kura can't tell if it's a copy of Stray Dog dawn.avi or another part",
+        ),
+    ]
+
+
+def test_the_copy_the_owner_chose_stays_even_when_the_other_is_longer():
+    files = [
+        PlacedFile(
+            Copy(LIBRARY / name, media(480, minutes=minutes)),
+            BEBOP_2,
+            story=Story("Stray Dog Strut", 24),
+        )
+        for name, minutes in (("Stray Dog.avi", 24), ("Stray Dog end.avi", 12))
+    ]
+
+    proposed = plan_tidy(files, LIBRARY, day=DAY).changes
+    chosen = plan_tidy(files, LIBRARY, day=DAY, keep=[files[1].copy.path]).changes
+
+    aside = [
+        next(c.source.name for c in changes if c.kind is ChangeKind.QUARANTINE)
+        for changes in (proposed, chosen)
+    ]
+    assert aside == ["Stray Dog end.avi", "Stray Dog.avi"]
+
+
 def test_two_titles_of_one_name_and_year_are_never_copies_of_each_other():
     one = EpisodeOf("Hellsing", 2001, season=1, episode=1, title_id=1)
     other = EpisodeOf("Hellsing", 2001, season=1, episode=1, title_id=2)
@@ -442,6 +491,24 @@ def test_kept_names_go_into_the_shows_folders_as_they_are():
     assert [str(c.target) for c in changes] == [
         r"D:\Anime\Movies\Cowboy Bebop - The Movie (2001)\cowboy bebop movie.mkv",
         r"D:\Anime\TV\Cowboy Bebop (1998)\Season 01\[Hi10] Cowboy_Bebop_-_01_(BD_720p).mkv",
+    ]
+
+
+def test_a_kept_name_whose_folder_said_which_part_it_is_says_it_itself():
+    # Out of "CD1" and "CD2", two files of one name would be a film and its copy.
+    film = [MovieOf("Akira", 1988, part=part) for part in (1, 2)]
+    files = [
+        placed(r"Akira (1988)\CD1\Akira.avi", film[0]),
+        placed(r"Akira (1988)\CD2\Akira.avi", film[1]),
+        placed(r"x\The Train (1).avi", EpisodeOf("Trigun", 1998, 0, 2, title="The Train")),
+    ]
+
+    changes = plan_tidy(files, LIBRARY, day=DAY, keep_names=True).changes
+
+    assert [c.target.name for c in changes] == [
+        "Akira - pt1.avi",
+        "Akira - pt2.avi",
+        "The Train (1).avi",
     ]
 
 

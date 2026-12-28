@@ -533,6 +533,25 @@ def test_extras_are_marked_and_never_looked_up(
     assert web.asked == []
 
 
+def test_a_trailer_taken_for_an_episode_once_leaves_its_title_when_looked_up_again(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = ["Cowboy Bebop - S01E01.mkv", "Trailer 2.mkv"]
+    library(conn, root, [f"TV/Cowboy Bebop (1998)/Season 01/{name}" for name in names])
+    identify(paths, conn, internet())
+    with conn:  # as an earlier Kura had it
+        conn.execute(
+            """UPDATE files SET matched = 'sure', confidence = 95, season = 1, episode = 2,
+                      title_id = (SELECT id FROM titles), identified_at = NULL
+               WHERE path LIKE '%Trailer 2.mkv'"""
+        )
+
+    identify(paths, conn, internet())
+
+    assert placed(conn)["Trailer 2.mkv"] == ("extra", None, None, None, None)
+
+
 def test_offline_the_files_wait_for_the_next_scan(
     paths: DataPaths, conn: sqlite3.Connection, root: Path
 ):

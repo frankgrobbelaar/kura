@@ -11,7 +11,6 @@ from kura.core.names import (
     Kind,
     ParsedName,
     counted_as,
-    film_part,
     parse_name,
     pieces_of_one,
 )
@@ -545,41 +544,6 @@ def test_a_name_with_only_a_mark_after_its_episode_is_read_without_hanging():
     )
 
     assert done.stdout.splitlines() == ["Dragon Ball Z 1"] * len(paths)
-
-
-@pytest.mark.parametrize(
-    ("name", "part"),
-    [
-        ("Akira (1988) CD1", 1),
-        ("Akira.1988.cd2", 2),
-        ("Akira (1988) - pt1", 1),
-        ("Akira (1988) - Part 2", 2),
-        ("Akira (1988) - disc 2", 2),
-        ("Akira (1988) CD1 (copy)", 1),
-        ("Akira (1988) (Part 2)", 2),
-        ("Akira (1988) - Part 2 of 2", 2),
-        ("Akira (1988) (1 of 2)", 1),
-        ("akira.2of2", 2),
-        ("Akira (1988)", None),
-        ("Mobile Suit Gundam 0083", None),
-    ],
-)
-def test_a_films_part_is_read_from_the_end_of_its_name(name: str, part: int | None):
-    assert film_part(PureWindowsPath("D:/Anime/Movies") / f"{name}.mkv") == part
-
-
-@pytest.mark.parametrize(
-    ("folder", "part"),
-    [
-        (r"Akira (1988)\CD1", 1),
-        (r"Movies\Akira (1988)\Disc 2", 2),
-        ("Akira (1988) CD2", 2),
-        ("Akira (1988) [DVD9]", None),
-        ("Akira.1988.DVD5", None),
-    ],
-)
-def test_or_from_the_disc_its_folder_is_of(folder: str, part: int | None):
-    assert film_part(PureWindowsPath(rf"D:\Anime\{folder}\Akira.avi")) == part
 
 
 @pytest.mark.parametrize("name", ["Akira (1988).cd2.avi", "Akira (1988) - disc 2.mkv"])

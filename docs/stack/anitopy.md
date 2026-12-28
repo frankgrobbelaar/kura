@@ -116,7 +116,7 @@ video in another's place, and one not known waits for the owner.
 - **Pieces.** An episode or a special in several files says which each is at the end of its name
   (`The Legend of Thunder - Part 2`, `… CD2`, `… (2 of 3)`) or with a letter after its number
   (`S00E05b`): `piece`. Whether they hold one episode between them or are copies of it takes all
-  their names (`pieces_of`; see [architecture.md](../architecture.md)).
+  their names and lengths (`pieces_of`; see [architecture.md](../architecture.md)).
 - **Series told in parts.** One of four parts or more is an episode (`Golden.Boy.1of6`:
   `_counted_of_all`), and so is a part in a season's folder (`Season 1\Part 2`), unless files beside
   it have numbers of their own. One of fewer is a film's piece, or an OVA's, until AniList has a

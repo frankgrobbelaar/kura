@@ -44,6 +44,11 @@ def reviewed(changes: Iterable[Proposed]) -> list[Reviewed]:
     return [Reviewed(str(p.change.source), p.change.kind, str(p.change.target)) for p in changes]
 
 
+def videos(root: Path) -> list[str]:
+    """Every video under the library folder, relative to it."""
+    return [name for name in where(root) if not name.endswith(".md")]
+
+
 def where(root: Path) -> list[str]:
     """Every file under the library folder, relative to it."""
     return sorted(str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())
@@ -328,14 +333,17 @@ def test_a_film_in_two_files_is_filed_as_its_two_parts(
         "Cowboy Bebop - The Movie (2001) CD{}/Cowboy Bebop - The Movie (2001)",
         "Cowboy Bebop - The Movie (2001)/Cowboy Bebop - The Movie (2001) ({} of 2)",
         "Cowboy Bebop - The Movie (2001) {} of 2",
+        "Cowboy.Bebop.The.Movie.2001.CD{}.DVDRip.XviD-GRP",
+        "Cowboy.Bebop.The.Movie.2001.DVDRip.XviD.CD{}-GRP",
+        "Cowboy Bebop - The Movie (2001) CD{} [DVDRip]",
     ],
 )
-def test_a_film_in_a_folder_for_each_of_its_discs_is_filed_as_its_parts(
+def test_a_film_in_several_files_is_filed_as_its_parts_however_theyre_named(
     paths: DataPaths, conn: sqlite3.Connection, root: Path, name: str
 ):
+    credentials.save(paths, "tmdb", "a-test-key")
     # As copies of one film, all but one would be set aside.
     library(conn, root, [f"Movies/{name.format(part)}.avi" for part in (1, 2)], minutes=58)
-    credentials.save(paths, "tmdb", "a-test-key")
     identify(paths, conn, internet())
 
     proposal = propose(conn, day=NOW.date())
@@ -363,6 +371,126 @@ def test_a_special_in_two_files_is_filed_as_its_two_parts(
         rf"{season} - S00E01 - Mewtwo Returns - pt2.avi",
     ]
     assert proposal.duplicates == ()
+
+
+def test_a_film_whose_parts_are_counted_in_words_is_filed_as_them(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = [f"Movies/Cowboy Bebop - The Movie (2001) - Part {part}.avi" for part in ("One", "Two")]
+    library(conn, root, names, minutes=58)
+    identify(paths, conn, internet())
+
+    proposal = propose(conn, day=NOW.date())
+
+    assert [p.change.target.name for p in proposal.changes] == [
+        "Cowboy Bebop - The Movie (2001) - pt1.avi",
+        "Cowboy Bebop - The Movie (2001) - pt2.avi",
+    ]
+
+
+@pytest.mark.parametrize("first", [1, 2])
+@pytest.mark.parametrize("name", ["Mewtwo Returns ({}).avi", "Mewtwo Returns - Part {}.avi"])
+def test_a_special_whose_parts_are_filed_one_at_a_time_keeps_them_all(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path, name: str, first: int
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    # The owner left one out, or another app had it open: next time it's no copy of the one filed.
+    names = [f"Pokemon/Specials/{name.format(part)}" for part in (1, 2)]
+    library(conn, root, names, minutes=12)
+    identify(paths, conn, internet())
+    proposal = propose(conn, day=NOW.date())
+    assert len(proposal.changes) == 2
+
+    apply(conn, reviewed([proposal.changes[first - 1]]), now=NOW)
+    then = propose(conn, day=NOW.date())
+    apply(conn, reviewed(then.changes), now=NOW)
+
+    train = r"TV\Pokémon (1997)\Season 00\Pokémon (1997) - S00E01 - Mewtwo Returns"
+    assert then.duplicates == ()
+    assert videos(root) == [f"{train} - pt1.avi", f"{train} - pt2.avi"]
+
+
+def test_a_part_that_comes_before_the_others_is_filed_as_the_part_it_is(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, ["Pokemon/Specials/Mewtwo Returns - Part 2.avi"], minutes=12)
+    identify(paths, conn, internet())
+    apply(conn, reviewed(propose(conn, day=NOW.date()).changes), now=NOW)
+
+    library(conn, root, ["Pokemon/Specials/Mewtwo Returns - Part 1.avi"], minutes=12)
+    identify(paths, conn, internet())
+    apply(conn, reviewed(propose(conn, day=NOW.date()).changes), now=NOW)
+
+    train = r"TV\Pokémon (1997)\Season 00\Pokémon (1997) - S00E01 - Mewtwo Returns"
+    assert videos(root) == [f"{train} - pt1.avi", f"{train} - pt2.avi"]
+
+
+def test_a_whole_special_and_a_better_part_of_it_both_stay(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, ["Pokemon/Specials/Mewtwo Returns.avi"], minutes=24)
+    library(conn, root, ["Downloads/Pokemon.S00E01.Part.1.1080p.WEB-DL.mkv"], minutes=12)
+    with conn:
+        conn.execute("UPDATE files SET probe = replace(probe, '540', '1080') WHERE id = 2")
+    identify(paths, conn, internet())
+
+    proposal = propose(conn, day=NOW.date())
+
+    assert proposal.duplicates == ()
+    assert [p.change.target.name for p in proposal.changes] == [
+        "Pokémon (1997) - S00E01 - Mewtwo Returns - pt1.mkv",
+        "Pokémon (1997) - S00E01 - Mewtwo Returns.avi",
+    ]
+
+
+def test_two_releases_of_a_special_cut_at_different_places_are_no_copies(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    # Part 1 of one and CD2 of the other would leave five minutes out.
+    for name, minutes in (("Part 1", 14), ("Part 2", 10), ("CD1", 9), ("CD2", 15)):
+        library(conn, root, [f"Pokemon/Specials/Mewtwo Returns - {name}.avi"], minutes)
+    identify(paths, conn, internet())
+
+    proposal = propose(conn, day=NOW.date())
+
+    assert proposal.changes == ()
+    assert len(proposal.skipped) == 4
+
+
+def test_two_copies_of_a_film_on_burnt_discs_are_copies(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = [f"Burnt/Disc {disc}/Cowboy Bebop - The Movie (2001).avi" for disc in (2, 4, 12)]
+    library(conn, root, names, minutes=115)
+    identify(paths, conn, internet())
+
+    [duplicate] = propose(conn, day=NOW.date()).duplicates
+
+    assert (duplicate.label, len(duplicate.drop)) == ("Cowboy Bebop: The Movie", 2)
+
+
+def test_a_film_in_disc_folders_that_keeps_its_names_keeps_its_parts(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = [
+        f"Movies/Cowboy Bebop - The Movie (2001)/CD{n}/Cowboy Bebop - The Movie.avi" for n in (1, 2)
+    ]
+    library(conn, root, names, minutes=58)
+    with conn:
+        conn.execute("INSERT INTO settings (key, value) VALUES ('naming', '\"keep\"')")
+    identify(paths, conn, internet())
+
+    apply(conn, reviewed(propose(conn, day=NOW.date()).changes), now=NOW)
+
+    film = r"Movies\Cowboy Bebop - The Movie (2001)\Cowboy Bebop - The Movie"
+    assert videos(root) == [f"{film} - pt1.avi", f"{film} - pt2.avi"]
+    assert propose(conn, day=NOW.date()).changes == ()
 
 
 def test_one_file_named_part_2_is_a_whole_film(

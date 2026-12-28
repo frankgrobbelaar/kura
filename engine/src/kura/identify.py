@@ -79,7 +79,7 @@ from kura.core.names import (
     told_in_parts,
 )
 from kura.core.own_titles import Told, by_titles, told_by_titles
-from kura.core.pieces import last_piece, pieces_of
+from kura.core.pieces import File, Story, last_piece, pieces_of
 from kura.core.placing import (
     How,
     Placement,
@@ -2006,7 +2006,10 @@ def _clashes(files: Sequence[FileFacts], told: Told, show: Show | None) -> set[i
     wrongly, so neither is trusted. Copies of one episode carry the same numbers, and stay, and
     so do the copies two folders number their own ways, when their own titles say what they are,
     and the pieces of an episode in several files."""
-    titles = {(e.season, e.number): e.title for e in show.episodes} if show is not None else {}
+    stories = {
+        (e.season, e.number): Story(e.title, e.minutes, special=e.season == 0)
+        for e in (show.episodes if show is not None else ())
+    }
     by_spot: dict[tuple[int, int], list[FileFacts]] = defaultdict(list)
     for facts in files:
         where = told.places.get(facts.id)
@@ -2014,8 +2017,8 @@ def _clashes(files: Sequence[FileFacts], told: Told, show: Show | None) -> set[i
             by_spot[(where.season, where.episode)].append(facts)
     clashing: set[int] = set()
     for spot, together in by_spot.items():
-        stems = {facts.id: facts.path.stem for facts in together}
-        pieces = pieces_of(stems, titles.get(spot), special=spot[0] == 0)
+        there = {facts.id: File(facts.path, facts.minutes) for facts in together}
+        pieces = pieces_of(there, stories.get(spot) or Story(special=spot[0] == 0))
         by_piece: dict[int | None, list[FileFacts]] = defaultdict(list)
         for facts in together:
             by_piece[pieces.get(facts.id)].append(facts)
@@ -2078,7 +2081,10 @@ def _mark_unlookable(
 ) -> None:
     with conn:
         conn.executemany(
-            "UPDATE files SET matched = ?, identified_at = ? WHERE id = ?",
+            """UPDATE files SET title_id = NULL, season = NULL, episode = NULL,
+                      episode_end = NULL, matched = ?, confidence = NULL, guesses = NULL,
+                      identified_at = ?
+               WHERE id = ?""",
             [
                 ("extra" if kind is Kind.EXTRA else "none", stamp, file_id)
                 for file_id, kind in others

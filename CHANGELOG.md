@@ -41,7 +41,10 @@ shows these notes when it offers the update.
 
 ### Fixed
 - Tidy up took the parts of a special or an episode for copies of each other, and would have set
-  all but one of them aside.
+  all but one of them aside. So it did with a film's when their names had more after "CD1" and "CD2",
+  or said "Part One" and "Part Two".
+- When Tidy up can't tell whether a file is a copy of another or a different part of it, both stay
+  where they are, and it says so. The one it would keep may be the shorter, say.
 - A name with an accent ("Pokémon (1997)") found nothing on AniList, and does now.
 - Season folders with more than a number in their names, and folders counted from 1 again in each
   part of a show, put their files into season 1. They go into their own season now, or wait for
