@@ -67,26 +67,32 @@ finds for a group of files is sure, `_through_tmdb` in
 at most; films as films, a show's episodes as shows, specials as both), and scores the best
 three of each answer against the files (`tmdb_fit` in
 [kura/core/identify.py](../../engine/src/kura/core/identify.py)): the names, the year, film or
-show, Japanese animation. The first one's alternative titles are fetched when its own names fit
-less than surely: `Bola de Dragon Z` is one of Dragon Ball Z's. Each that fits well enough is
-asked of AniList by TMDB's names for it, and AniList's entries become guesses scored as if the
-files bore TMDB's name, no surer than TMDB's fit (`through_tmdb`), with "TMDB knows it as …"
+show, Japanese animation. A film named only nearly as TMDB's is sure by a year that is TMDB's own,
+never by the one next to it, as with AniList's entries ([anilist.md](anilist.md), "When a name
+finds nothing"). The first one's alternative titles are fetched when its own names fit less than
+surely: `Bola de Dragon Z` is one of Dragon Ball Z's. Each that fits well enough is asked of
+AniList by TMDB's names for it, unless it's an entry AniList found for the files already
+(`pick_hit`, as a title's TMDB show is picked), and AniList's entries become guesses scored as if
+the files bore TMDB's name, no surer than TMDB's fit (`through_tmdb`), with "TMDB knows it as …"
 first among their reasons. A sure one is matched; the rest wait on the review screen, whose
-search asks TMDB the same way, and shows what AniList finds while TMDB is away.
+search asks TMDB the same way, and shows what AniList finds while TMDB is away. An entry is TMDB's
+film of another year only when it goes by its name: a series' films are named much alike, and
+I Choose You! of 2017 isn't The Power of Us of 2018, which TMDB finds by its German name and
+AniList's search doesn't.
 
 A show or film AniList doesn't list at all is TMDB's alone: The Red Turtle, a co-production of
 Studio Ghibli's with French and Belgian studios, isn't on AniList by any of its names. When none of
-the entries AniList finds by TMDB's names is the show or film TMDB found (`pick_hit`, as a title's
-TMDB show is picked) or goes by its name, an animated one is a guess of its own (`tmdb_alone` in
-core/identify.py): scored as AniList's entries are, by every name TMDB knows it by, no surer than
-TMDB's fit, with "Only TMDB knows it" first among its reasons. AniList's namesake of a find is the
-one an anime library means, and live action never is. Its episode count and length can't be checked
-as an entry's are, so it's sure only when the files' year is its year (The Red Turtle (2016) is);
-otherwise it waits for the owner, first among the guesses. Its title has TMDB's list and no AniList
-entry (`anilist_id` is empty, till a file matched to an AniList entry of the same show or film
-gives it one), so it's a franchise of its own, with nothing missing from it, and its About panel is
-TMDB's. On the review screen the owner chooses it by TMDB's kind and number (`tmdbType`, `tmdbId`)
-instead of an AniList entry's.
+the entries AniList finds by TMDB's names is the show or film TMDB found (`pick_hit` again) or goes
+by its name, an animated one is a guess of its own (`tmdb_alone` in core/identify.py): scored as
+AniList's entries are, by every name TMDB knows it by, no surer than TMDB's fit, with "Only TMDB
+knows it" first among its reasons. AniList's namesake of a find is the one an anime library means,
+and live action never is. Its episode count and length can't be checked as an entry's are, so it's
+sure only when the files' year is its year (The Red Turtle (2016) is); otherwise it waits for the
+owner, first among the guesses. Its title has TMDB's list and no AniList entry (`anilist_id` is
+empty, till a file matched to an AniList entry of the same show or film gives it one), so it's a
+franchise of its own, with nothing missing from it, and its About panel is TMDB's. On the review
+screen the owner chooses it by TMDB's kind and number (`tmdbType`, `tmdbId`) instead of an AniList
+entry's.
 
 A file named by its own title and no more, read as a film or as a special
 (`Mewtwo Returns Special`), may be an episode or a special of the show whose folder it's in, or

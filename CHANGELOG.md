@@ -8,6 +8,12 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+### Fixed
+- Two films of one series could be taken for the same one: a film was matched to another of its
+  series from the year before or after, named much alike and as long ("Pokémon the Movie: The
+  Power of Us" of 2018 as "I Choose You!" of 2017). The next scan looks up your films, OVAs and
+  specials again, except the ones you matched yourself, and each goes to its own title.
+
 ## 1.10.0 - 2026-12-29
 
 ### Added

@@ -31,6 +31,8 @@ ANILIST_EXACT = {
     "pokemon 2000": "pokemon-2000",
     "pokemon journeys": "pokemon-journeys",
     "pokemon 3 - the movie": "pokemon-3-the-movie",
+    "pokemon: the power of us": "pokemon-the-power-of-us",
+    "pokemon the movie: the power of us": "pokemon-the-power-of-us",
     "pokemon - mewtwo returns": "pokemon-mewtwo-returns",
     "pokemon - hoopa - the mischief pokemon": "pokemon-hoopa",
 }
@@ -137,6 +139,8 @@ POKEMON_FILMS = {
     12599: ("Pokémon: The Movie 2000", date(1999, 7, 17), 81),
     10991: ("Pokémon 3: The Movie", date(2000, 7, 8), 74),
     571891: ("Pokémon: Mewtwo Strikes Back - Evolution", date(2019, 7, 12), 98),
+    436931: ("Pokémon the Movie: I Choose You!", date(2017, 7, 15), 98),
+    494407: ("Pokémon the Movie: The Power of Us", date(2018, 7, 13), 98),
 }
 
 

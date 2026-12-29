@@ -106,6 +106,48 @@ def test_every_file_the_owner_didnt_match_is_looked_up_again(tmp_path: Path, sin
         assert {row["path"] for row in again} == {"no guess", "a guess", "matched", "an extra"}
 
 
+def test_films_and_specials_the_owner_didnt_match_are_looked_up_again(tmp_path: Path):
+    # A film was taken for its series' film of the year before, named much alike (33): one
+    # matched before may be another, and so may a special looked up by its own name.
+    with closing(db.connect(tmp_path / "kura.db")) as conn:
+        conn.executescript("".join(f"BEGIN;{sql}COMMIT;" for sql in MIGRATIONS[:32]))
+        conn.execute("PRAGMA user_version = 32")
+        conn.execute("INSERT INTO folders (path, added_at) VALUES ('D:/Anime', 'then')")
+        conn.execute(
+            """INSERT INTO titles (id, kind, name)
+               VALUES (1, 'series', 'Starfall Academy'), (2, 'movie', 'Comet Night'),
+                      (3, 'ova', 'Lantern Tales')"""
+        )
+        for name, matched, pinned, title, season, episode in [
+            ("an episode", "sure", 0, 1, 2, 5),
+            ("its show's special", "sure", 0, 1, 0, 3),
+            ("a film", "sure", 0, 2, None, None),
+            ("an OVA's episode", "sure", 0, 3, 1, 2),
+            ("a film the owner chose", "sure", 1, 2, None, None),
+            ("a guess", "unsure", 0, None, None, None),
+            ("no guess", "none", 0, None, None, None),
+            ("not anime", "ignored", 1, None, None, None),
+        ]:
+            conn.execute(
+                """INSERT INTO files (folder_id, path, size, modified, found_at, seen_at, matched,
+                                      pinned, title_id, season, episode, identified_at)
+                   VALUES (1, ?, 1, 1, 'then', 'then', ?, ?, ?, ?, ?, 'then')""",
+                (name, matched, pinned, title, season, episode),
+            )
+        conn.commit()
+
+        db.migrate(conn)
+
+        again = conn.execute("SELECT path FROM files WHERE identified_at IS NULL").fetchall()
+        assert {row["path"] for row in again} == {
+            "its show's special",
+            "a film",
+            "an OVA's episode",
+            "a guess",
+            "no guess",
+        }
+
+
 def test_scans_from_before_kura_counted_changes_say_nothing_of_them(tmp_path: Path):
     with closing(db.connect(tmp_path / "kura.db")) as conn:
         conn.executescript("".join(f"BEGIN;{sql}COMMIT;" for sql in MIGRATIONS[:15]))

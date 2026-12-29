@@ -568,7 +568,8 @@ class Identifier:
 
     def _look_up(self, group: Group, tmdb: Tmdb | None = None, *, hits: int = _HITS) -> list[Guess]:
         """AniList's entries for a group, as guesses. A film is looked for among its series'
-        films first, one answer for all of them, then by its own names, the other ways they read
+        films first, one answer for all of them, which leaves some out: it's one of them only by
+        its own name, or by its count and year. Then by its own names, the other ways they read
         after its first (core/identify.py's `searches`), as a series is, until one is sure. When
         nothing at all is found, the name may be one AniList writes otherwise ("Dragonball GT"):
         what its first word finds says how ("Dragon Ball"), and the name is asked for that way.

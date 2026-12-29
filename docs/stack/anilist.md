@@ -90,7 +90,16 @@ in [kura/core/identify.py](../../engine/src/kura/core/identify.py)); entries are
 best of those readings (`names`). A series' films have names much alike, and their numbers tell them
 apart: `Pokemon 3` is never `Pokémon 4Ever`, one with a number the title lacks is never sure by its
 name alone, and one named by its count and a year (`Pokemon Movie 3 (2000)`) is sure when the two
-agree. When nothing at all is found, the name may be one AniList writes otherwise: what its first
+agree. They're as long as each other and come out a year apart too, and AniList's list of a series'
+films leaves some out (of Pokémon's, The Power of Us and six more, in December 2026), so a year
+says less than it seems (`_anothers_name`). A film whose name is only nearly an entry's (less than
+`FILMS_NAME` alike, which any two of a series' films are) is sure only when its year is the entry's
+own, never one off: `Pokemon the Movie - The Power of Us (2018)` isn't I Choose You! of 2017. And
+only when a search for its name found the entry, which takes every word of it: an entry that's on
+the series' list alone isn't sure by its year either, as a release may give the year a film came
+out abroad, which is the next one's (`Kyurem vs. the Sword of Justice (2013)` isn't Genesect and
+the Legend Awakened, 2013's in Japan). Such a film is found by its own name, or waits for the
+owner. When nothing at all is found, the name may be one AniList writes otherwise: what its first
 word finds says how ("Dragonball" finds "Dragon Ball"), and `Dragonball GT` is asked for as
 `dragon ball gt` (`respelled`). Every answer is kept a week, like any other. While nothing found is
 sure still, and the owner has a TMDB key, TMDB's search is asked too, and AniList for TMDB's names

@@ -19,7 +19,7 @@ from kura.tmdb import API as TMDB
 from tests.fake_web import Asked, reply
 from tests.services import POKEMON, internet, tmdb_show
 from tests.shelf import NOW, identify, library
-from tests.tmdb_data import tv_details
+from tests.tmdb_data import movie_search, tv_details
 
 
 @pytest.fixture
@@ -532,6 +532,71 @@ def test_every_film_in_the_shows_folder_is_told_from_the_others(
         ("Mewtwo Strikes Back Evolution (2019).mkv", "Pokémon: Mewtwo Strikes Back - Evolution"),
     ]
     assert {row["kind"] for row in rows} == {"movie"}
+    assert done.unsure == 0
+
+
+def test_a_film_isnt_taken_for_its_series_film_of_the_year_before(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # AniList's films for "Pokemon" hold "I Choose You!" of 2017 and not "The Power of Us" of
+    # 2018, named much alike and as long: that one is found by its own name.
+    chosen = "Movies/Pokémon the Movie - I Choose You! (2017).mkv"
+    power = "Movies/Pokemon the Movie - The Power of Us (2018).mkv"
+    library(conn, root, [chosen, power], minutes=97)
+
+    done = identify(paths, conn, internet())
+
+    assert matched(conn) == {
+        chosen: "Pokémon the Movie: I Choose You!",
+        power: "Pokémon the Movie: The Power of Us",
+    }
+    assert done.unsure == 0
+
+
+def test_a_film_taken_for_the_one_of_the_year_before_once_goes_to_its_own_title(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    chosen = "Movies/Pokémon the Movie - I Choose You! (2017).mkv"
+    power = "Movies/Pokemon the Movie - The Power of Us (2018).mkv"
+    library(conn, root, [chosen, power], minutes=97)
+    identify(paths, conn, internet())
+    with conn:  # as an earlier Kura had it, which a new version has looked up again
+        conn.execute(
+            """UPDATE files SET identified_at = NULL, title_id =
+                      (SELECT id FROM titles WHERE name = 'Pokémon the Movie: I Choose You!')
+               WHERE path LIKE '%The Power of Us (2018).mkv'"""
+        )
+        conn.execute("DELETE FROM titles WHERE name = 'Pokémon the Movie: The Power of Us'")
+
+    identify(paths, conn, internet())
+
+    assert matched(conn) == {
+        chosen: "Pokémon the Movie: I Choose You!",
+        power: "Pokémon the Movie: The Power of Us",
+    }
+
+
+def test_a_film_only_tmdb_finds_by_its_name_isnt_its_series_film_of_the_year_before(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # AniList finds nothing by the German name of "The Power of Us". TMDB does, and it's no
+    # other film AniList lists for the series: AniList is asked for it by TMDB's name.
+    power = "Pokemon/Movies/Die Macht in uns (2018).mkv"
+    library(conn, root, [power], minutes=97)
+    web = internet()
+    search = cast("Callable[[Asked], object]", web.answers[f"GET {TMDB}/search/movie"])
+    german = movie_search((494407, "Pokémon the Movie: The Power of Us", date(2018, 7, 13)))
+    web.answers[f"GET {TMDB}/search/movie"] = lambda asked: (
+        german if asked.query["query"].casefold() == "die macht in uns" else search(asked)
+    )
+    web.answers[f"GET {TMDB}/movie/494407/alternative_titles"] = {
+        "id": 494407,
+        "titles": [{"iso_3166_1": "DE", "title": "Pokémon – Der Film: Die Macht in uns"}],
+    }
+
+    done = identify(paths, conn, web)
+
+    assert matched(conn) == {power: "Pokémon the Movie: The Power of Us"}
     assert done.unsure == 0
 
 

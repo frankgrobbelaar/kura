@@ -5,7 +5,9 @@ AniList's entries for them are guesses no surer than that. One AniList doesn't l
 guess of TMDB's own.
 
 A series' films share its name, so a film goes by its own: with or without the series' before it,
-by its year, and by its length. Its series' films are scored all together.
+by its year, and by its length. Its series' films are scored all together, and as they're named
+much alike, as long as each other and a year apart, a name that's only nearly a film's is that
+film's by its own year alone, never by the year next to it.
 
 Every guess gets a confidence from 0 to 100 and the reasons for it, in the words the review screen
 shows. Kura accepts a guess on its own only when it's sure; the rest wait for the owner.
@@ -638,14 +640,15 @@ def guesses(
     least: int = WORTH_SHOWING,
 ) -> list[Guess]:
     """AniList's entries as guesses for a group, most confident first: those a search for its
-    name found, best first, and `others` found beside them, such as its series' films. Each is
-    scored with the rest beside it: a season's sequels among them count for files numbered
-    straight through the show. One less sure than `least` is left out."""
+    name found, best first, and `others` found beside them, such as its series' films, one of
+    which is sure by its own name, or by its count and year, and no less. Each is scored with the
+    rest beside it: a season's sequels among them count for files numbered straight through the
+    show. One less sure than `least` is left out."""
     known = {entry.id for entry in entries}
     beside = [entry for entry in others if entry.id not in known]
     every = [*entries, *beside]
     found = [_guess(group, entry, rank, every) for rank, entry in enumerate(entries)]
-    found += [_guess(group, entry, None, every) for entry in beside]
+    found += [_guess(group, entry, None, every, beside=True) for entry in beside]
     found.sort(key=lambda guess: guess.confidence, reverse=True)
     return [guess for guess in found if guess.confidence >= least]
 
@@ -757,8 +760,8 @@ def tmdb_fit(group: Group, hit: Hit, rank: int, aliases: Sequence[str] = ()) -> 
     score += 8 if hit.animation else -15
     score += 7 if hit.japanese else -5
     score += 5 if rank == 0 else 0
-    if group.movie and group.year is None and name < FILMS_NAME:
-        score = min(score, SURE - 1)  # as an entry of AniList's: a year would tell
+    if _anothers_name(group, name, hit.year, known):
+        score = min(score, SURE - 1)  # as an entry of AniList's
     if _of_another_number(group, known):
         score = min(score, SURE - 1)
     if _counted_otherwise(group, hit.year, known):
@@ -834,9 +837,17 @@ def tmdb_alone(
 _NAMESAKE = 0.9  # an AniList entry whose name is this alike goes by TMDB's find's name
 
 
-def _guess(group: Group, entry: Anime, rank: int | None, found: Sequence[Anime] = ()) -> Guess:
+def _guess(
+    group: Group,
+    entry: Anime,
+    rank: int | None,
+    found: Sequence[Anime] = (),
+    *,
+    beside: bool = False,
+) -> Guess:
     """One entry scored against a group's files. `rank` is its place among what a search found,
-    None for one found otherwise, and `found` all that was."""
+    None for one found otherwise, and `found` all that was. `beside` says no search for the
+    files' name found it: it's one of their series' films, listed all together."""
     name = _alike(group, entry.titles)
     score = name * 70
     reasons: list[str] = ["Title matches" if name >= 0.95 else f"Title {round(name * 100)}% alike"]
@@ -879,8 +890,8 @@ def _guess(group: Group, entry: Anime, rank: int | None, found: Sequence[Anime] 
 
     if rank == 0:
         score += 5  # AniList ranked it first
-    if group.movie and group.year is None and name < FILMS_NAME:
-        score = min(score, SURE - 1)  # a series' films have names much alike: a year would tell
+    if _anothers_name(group, name, entry.year, entry.titles, beside=beside):
+        score = min(score, SURE - 1)
     if group.ripped and not as_long_as(group, entry):
         score = min(score, SURE - 1)  # a disc's other titles are ripped under the film's name too
     if group.in_pieces and group.year is None and not as_long_as(group, entry):
@@ -890,6 +901,22 @@ def _guess(group: Group, entry: Anime, rank: int | None, found: Sequence[Anime] 
     if _counted_otherwise(group, entry.year, entry.titles):
         score = min(score - 20, SURE - 1)
     return Guess(entry, max(0, min(100, round(score))), tuple(reasons), name)
+
+
+def _anothers_name(
+    group: Group, alike: float, year: int | None, titles: Sequence[str], *, beside: bool = False
+) -> bool:
+    """Whether a film's name may as well be another's of its series, which are named much alike,
+    as long as each other and a year apart: it's only nearly a title's (`alike`), and no year
+    that is the title's tells them apart. A year one off doesn't: "The Power of Us" of 2018 isn't
+    "I Choose You!" of 2017. Nor does the year of a film no search for the name found (`beside`,
+    one of its series' films), unless the name is its count: the one meant may not be among
+    them, and a release may give the year it came out abroad, which is the next one's."""
+    if not group.movie or alike >= FILMS_NAME:
+        return False
+    if group.year is None or not _year_fits(group, year, titles):
+        return True
+    return beside and not _COUNTED.fullmatch(group.query)
 
 
 def _of_another_number(group: Group, titles: Sequence[str]) -> bool:
@@ -1019,7 +1046,8 @@ def pick_hit(entry: Anime, found: Sequence[Hit]) -> tuple[Hit, int] | None:
 
     A later season or part on AniList is the same show on TMDB, so names are compared without
     "Season 3 Part 2", and the show may have started before the entry did, unless its name says
-    when: "Fruits Basket (2019)" isn't the one of 2001.
+    when: "Fruits Basket (2019)" isn't the one of 2001. A film of another year is the entry by
+    its name alone: its series' film of the year before, or after, is named much alike.
     """
     names = {base_title(title) for title in entry.titles} | set(entry.titles)
     named = [_ITS_YEAR.search(_SEASON_WORDS.sub("", title)) for title in entry.titles]
@@ -1031,6 +1059,9 @@ def pick_hit(entry: Anime, found: Sequence[Hit]) -> tuple[Hit, int] | None:
         name = max(
             similarity(own, theirs) for own in names for theirs in (hit.title, hit.original_title)
         )
+        another_years = bool(entry.year and hit.year and hit.year != entry.year)
+        if hit.media == "movie" and name < FILMS_NAME and another_years:
+            continue  # "The Power of Us" of 2018 isn't "I Choose You!" of 2017
         score = name * 70
         if entry.year and hit.year:
             if hit.year == entry.year:

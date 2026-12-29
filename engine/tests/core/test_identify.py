@@ -491,6 +491,17 @@ def test_a_tmdb_film_named_nearly_as_the_file_is_no_sure_fit_without_a_year():
     assert 0 < tmdb_fit(twentieth, hit, 0) < SURE
 
 
+def test_a_tmdb_film_named_nearly_as_the_file_is_no_sure_fit_a_year_off():
+    # A series' films come out a year apart, named much alike and as long as each other.
+    chosen = (436931, "Pokémon the Movie: I Choose You!", date(2017, 7, 15))
+    [hit] = hits(movie_search(chosen), "movie")
+    power = film(r"D:\Anime\Movies\Pokemon the Movie - The Power of Us (2018).mkv", 97)
+    itself = film(r"D:\Anime\Movies\Pokemon the Movie - I Choose You! (2018).mkv", 97)
+
+    assert 0 < tmdb_fit(power, hit, 0) < SURE
+    assert tmdb_fit(itself, hit, 0) >= SURE  # the year it came out abroad
+
+
 def test_a_name_tmdb_knows_among_its_other_names_fits_as_well_as_its_own():
     [episodes] = group_files([facts(r"D:\Anime\Bola de Dragon Z\Bola de Dragon Z - 001.mkv")])
     hit = shown("Dragon Ball Z", year=1989, media="tv")
@@ -730,6 +741,21 @@ def test_a_live_action_film_loses_to_the_anime_one():
     assert picked[0].id == 11299
 
 
+def test_a_series_film_of_the_year_after_is_no_pick_for_the_one_before():
+    # Films of one series, named much alike and a year apart: only its own name makes one the
+    # other's year's.
+    chosen = next(entry for entry in entries("pokemon-films") if entry.id == 98298)
+    [power] = entries("pokemon-the-power-of-us")
+    after = (494407, "Pokémon the Movie: The Power of Us", date(2018, 7, 13))
+    abroad = (436931, "Pokémon the Movie: I Choose You!", date(2018, 1, 5))
+
+    assert pick_hit(chosen, hits(movie_search(after), "movie")) is None
+    picked = pick_hit(power, hits(movie_search(after), "movie"))
+    assert picked is not None
+    assert picked[0].id == 494407
+    assert pick_hit(chosen, hits(movie_search(abroad), "movie")) is not None  # dated as abroad
+
+
 def test_nothing_alike_on_tmdb_is_no_pick():
     dbz = entries("dragon-ball-z")[0]
     found = hits(tv_search((1, "Sailor Moon", date(1992, 3, 7))), "tv")
@@ -797,6 +823,7 @@ def test_a_film_in_its_shows_folder_is_looked_for_among_the_shows_films():
         ("Pokemon Movie 2 (2000)", 81, 1117),
         ("Pokemon Movie 5 (2002)", 71, 1120),
         ("Pokemon - I Choose You!", 97, 98298),
+        ("Pokemon the Movie - I Choose You! (2018)", 97, 98298),  # the year it came out abroad
     ],
 )
 def test_a_film_is_told_from_its_series_others(name: str, minutes: float, anilist: int):
@@ -835,6 +862,8 @@ def test_a_film_isnt_surely_another_of_its_series_by_its_number():
         ("Pokemon - The Movie", 81),
         ("Pokemon - Mewtwo Strikes Back Evolution", 98),  # not among what's found
         ("Pokemon - The Power of Us", 100),
+        # A year after "I Choose You!", named much alike and as long: its year says it's another.
+        ("Pokemon the Movie - The Power of Us (2018)", 97),
         ("Mewtwo", 75),
         ("Pokemon Movie 16 (2012)", 71),  # a count and a year that aren't one film's
         ("Pokemon Movie 4 (2002)", 79),

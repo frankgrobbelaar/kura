@@ -61,10 +61,12 @@ tables, give every table a primary key, and add the new data to the export.
 | `aired_told` | 25 | The episodes the owner was told are out today, so each is told once |
 | `title_links` | 31 | The links the owner keeps with each title, in their order: a name ('' for its site's own) and a web address, http or https |
 
-Migrations 9, 14, 15, 18, 29 and 30 changed no table. 9 reworded what earlier tidy-ups said (the UI
-never names a media server); 14, 15, 29 and 30 had the files waiting for a match looked up again,
-as Kura learned to find more of them; 18 put back in the queue the conversions a too-strict test
-play had failed.
+Migrations 9, 14, 15, 18, 29, 30, 32 and 33 changed no table. 9 reworded what earlier tidy-ups said
+(the UI never names a media server); 14, 15, 29 and 30 had the files waiting for a match looked up
+again, as Kura learned to find more of them; 32 every file the owner hadn't matched, as one matched
+before could be another episode; 33 the films, OVAs and specials among those, as a film could be
+taken for another of its series; 18 put back in the queue the conversions a too-strict test play
+had failed.
 
 ## Backups and export
 
