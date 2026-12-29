@@ -8,6 +8,8 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+## 1.10.0 - 2026-12-29
+
 ### Added
 - A long show's seasons are found however they're named, tried with Pokémon's 25 seasons: by
   number, by a season's own name ("Pokemon Orange Islands", or a folder "02 - Orange Islands" in
