@@ -8,6 +8,8 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+## 1.14.0 - 2026-12-30
+
 ### Added
 - Cards or a list. The Library's shelf and a franchise's titles show as poster cards, as
   before, or as a list, a row a title: its poster small, its name and what it is, how much
