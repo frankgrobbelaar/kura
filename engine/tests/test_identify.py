@@ -269,6 +269,26 @@ def test_a_key_added_later_moves_what_anilist_alone_matched_into_tmdbs_seasons(
     assert sorted(tuple(row) for row in homes) == [(12971, 0), (12971, 1)]
 
 
+def test_a_key_added_later_keeps_the_part_and_the_run_the_owner_said(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    names = ["Old DVDs/VTS_01_1.VOB", "Old DVDs/VTS_02_1.VOB", "Old DVDs/Dragon Ball Z - 148.mkv"]
+    library(conn, root, names)
+    identify(paths, conn, internet(tmdb=False))
+    named, one, two = (row[0] for row in conn.execute("SELECT id FROM files ORDER BY path"))
+    owner = Identifier(paths, internet(tmdb=False), now=lambda: NOW)
+    owner.choose(conn, one, 813, Kind.EPISODE, episode=151, part=2)
+    owner.choose(conn, two, 813, Kind.EPISODE, episode=152, last=153)
+    owner.choose(conn, named, 813, Kind.EPISODE, episode=148, last=149)  # its name says the first
+    credentials.save(paths, "tmdb", "a-test-key")
+
+    identify_again(conn)
+    identify(paths, conn, internet())
+
+    rows = conn.execute("SELECT season, episode, episode_end, part FROM files ORDER BY path")
+    assert [tuple(row) for row in rows] == [(5, 9, 10, None), (5, 12, None, 2), (5, 13, 14, None)]
+
+
 def test_a_key_added_later_finds_what_waited_without_it(
     paths: DataPaths, conn: sqlite3.Connection, root: Path
 ):

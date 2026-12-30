@@ -10,6 +10,8 @@ import pytest
 
 from kura import credentials
 from kura.config import DataPaths
+from kura.core.names import Kind
+from kura.identify import Identifier
 from kura.reports import write_reports
 from kura.tidy import ProposalChangedError, Proposed, Reviewed, apply, propose, undo
 from tests.services import internet
@@ -371,6 +373,31 @@ def test_a_special_in_two_files_is_filed_as_its_two_parts(
         rf"{season} - S00E01 - Mewtwo Returns - pt2.avi",
     ]
     assert proposal.duplicates == ()
+
+
+def test_two_files_the_owner_called_an_episodes_parts_are_filed_as_them(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    names = [f"Cowboy Bebop/Extras/disc2_title0{n}.mkv" for n in (4, 5)]
+    library(conn, root, ["Cowboy Bebop/Cowboy Bebop - 01.mkv", *names], minutes=12)
+    identify(paths, conn, internet())
+    first, second = (
+        row[0]
+        for row in conn.execute("SELECT id FROM files WHERE path LIKE '%disc2%' ORDER BY path")
+    )
+    owner = Identifier(paths, internet(), now=lambda: NOW)
+
+    owner.choose(conn, first, 1, Kind.SPECIAL, episode=2, part=1, other=second)
+    proposal = propose(conn, day=NOW.date())
+
+    season = r"TV\Cowboy Bebop (1998)\Season 00\Cowboy Bebop (1998)"
+    targets = [str(p.change.target.relative_to(root)) for p in proposal.changes]
+    assert [target for target in targets if "Season 00" in target] == [
+        rf"{season} - S00E02 - pt1.mkv",
+        rf"{season} - S00E02 - pt2.mkv",
+    ]
+    assert proposal.duplicates == ()  # pieces, never copies of each other
 
 
 def test_a_film_whose_parts_are_counted_in_words_is_filed_as_them(

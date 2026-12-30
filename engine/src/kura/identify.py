@@ -30,9 +30,10 @@ from kura import credentials
 from kura.anilist import AniList
 from kura.cache import Cache
 from kura.config import DataPaths
-from kura.core.catalog import Anime, Film, Hit, Show, TitleKind, TmdbRef, tmdb_only
+from kura.core.catalog import Anime, Episode, Film, Hit, Show, TitleKind, TmdbRef, tmdb_only
 from kura.core.folders import list_number
 from kura.core.franchise import STORY
+from kura.core.gaps import has_aired
 from kura.core.identify import (
     CLEAR,
     FILM_LENGTH,
@@ -145,6 +146,28 @@ class Placed:
 
 
 @dataclass(frozen=True)
+class Spot:
+    """Where a video is in a show's list."""
+
+    season: int
+    episode: int
+    last: int | None  # the last episode, for a file that holds several
+    part: int | None = None  # which piece of it the owner said it is
+
+
+@dataclass(frozen=True)
+class Listing:
+    """A show's own list for the owner to pick a file's episode from."""
+
+    episodes: tuple[Episode, ...]  # none when there's no list: a film, an anime Kura has no list of
+    covered: frozenset[tuple[int, int]]  # those the library's other videos hold: (season, number)
+    upcoming: frozenset[tuple[int, int]]  # and those still to air
+    at: Spot | None  # where the file sits in it, or else where its name puts it
+    # It's matched to this guess already: `at` is its place (none for an extra of the show's).
+    sits: bool = False
+
+
+@dataclass(frozen=True)
 class _Home:
     """Where an entry's files go: a title, with its TMDB show when it has one."""
 
@@ -153,6 +176,16 @@ class _Home:
     film: bool = False  # the title is a film: a file is the whole of it
     specials: bool = False  # the show's specials hold the entry: an OVA or special, in season 0
     chosen: bool = False  # the owner says the files are the entry's
+
+
+@dataclass(frozen=True)
+class _Said:
+    """What the owner says of their file besides its number, picked from its show's own list."""
+
+    last: int | None = None  # the last episode, when it holds several that follow each other
+    part: int | None = None  # which piece of its one episode it is
+    other: int | None = None  # the file that holds the other piece, of two
+    extra: bool = False  # a special that's none of the list, whatever its name says
 
 
 @dataclass(frozen=True)
@@ -650,6 +683,10 @@ class Identifier:
         also: Sequence[int] = (),
         episode: int | None = None,
         season: int | None = None,
+        last: int | None = None,
+        part: int | None = None,
+        other: int | None = None,
+        extra: bool = False,
     ) -> int:
         """The owner's choice: this file, and the others that are the same anime (`also`), are
         this AniList entry (`chosen`, its number) or this show or film only TMDB knows (TMDB's
@@ -660,13 +697,98 @@ class Identifier:
         it. Returns how many files it placed; one of `also` that Kura can't place keeps waiting. A
         special Kura can't number still belongs to its show (an extra, say).
 
+        Picked from the show's own list, the file can hold more or less than one episode: `last`
+        is the last of several that follow `episode`, and `part` which piece of its one episode it
+        is, with `other` the file that holds the other piece of two. `extra` says a special is
+        none of the show's list, whatever its name says.
+
         Raises UnplacedError when the file is an episode Kura can't place, LookupError when AniList
         or TMDB has no such entry (or TMDB has no key), and WebError when a service can't be asked
         right now.
         """
+        if part not in (1, 2) or other == file_id:
+            other = None  # the other piece of two
+        ids = [file_id, *(another for another in also if another not in (file_id, other))]
+        kinds = dict.fromkeys(ids, as_kind)
+        said = _Said(last, part, other, extra)
+        return self._place(
+            conn, file_id, chosen, kinds, episode, season, alike=True, said=said
+        ).placed
+
+    def look(
+        self,
+        conn: sqlite3.Connection,
+        file_id: int,
+        chosen: int | TmdbRef,
+        as_kind: Kind,
+        *,
+        also: Sequence[int] = (),
+    ) -> Listing:
+        """A guess's show as its own list has it, for the owner to pick the file's episode from:
+        every episode and special, which of them the library's other videos hold, and where this
+        file is among them: where it sits, when it's matched to this very guess already, or else
+        where `choose` would put it by its name, with the same `also`. Nothing is saved: a guess
+        only looked at leaves no title behind. No list for a film, or an anime Kura has no list of.
+
+        Raises LookupError and WebError as `choose` does."""
+        row = conn.execute(
+            """SELECT title_id, anilist_id, season, episode, episode_end, part FROM files
+               WHERE id = ? AND gone_at IS NULL""",
+            (file_id,),
+        ).fetchone()
+        seen = self._seen(conn, chosen) if row is not None and as_kind is not Kind.MOVIE else None
+        show = seen[1].show if seen is not None else None
+        if row is None or seen is None or show is None:
+            return Listing((), frozenset(), frozenset(), None)
+        entry, home = seen
+        others = [
+            spot
+            for other, *spot in conn.execute(
+                """SELECT id, season, episode, episode_end FROM files
+                   WHERE title_id = ? AND gone_at IS NULL AND season IS NOT NULL
+                     AND episode IS NOT NULL""",
+                (home.title_id,),
+            )
+            if other != file_id
+        ]
+        covered = frozenset(
+            (season, number)
+            for season, first, end in others
+            for number in range(first, (end or first) + 1)
+        )
+        today = self._now().date()
+        upcoming = frozenset(
+            (each.season, each.number) for each in show.episodes if not has_aired(show, each, today)
+        )
+        # Another anime the same show holds (a later series of a long one) is another choice.
+        matched = row["anilist_id"] == (chosen if isinstance(chosen, int) else None)
+        if row["title_id"] != home.title_id or not matched:
+            at = self._by_its_name(conn, file_id, entry, home, as_kind, also)
+            return Listing(show.episodes, covered, upcoming, at)
+        at = None  # an extra of the show's is none of its list
+        if row["season"] is not None and row["episode"] is not None:
+            at = Spot(row["season"], row["episode"], row["episode_end"], row["part"])
+        return Listing(show.episodes, covered, upcoming, at, sits=True)
+
+    def _by_its_name(
+        self,
+        conn: sqlite3.Connection,
+        file_id: int,
+        entry: Anime,
+        home: _Home,
+        as_kind: Kind,
+        also: Sequence[int],
+    ) -> Spot | None:
+        """Where the owner's choice would put a file by its name, with the others it's made
+        for: none when its name doesn't say."""
         ids = [file_id, *(other for other in also if other != file_id)]
         kinds = dict.fromkeys(ids, as_kind)
-        return self._place(conn, file_id, chosen, kinds, episode, season, alike=True).placed
+        try:
+            placing, _ = self._worked_out(conn, file_id, entry, home, kinds, None, None, alike=True)
+        except UnplacedError:
+            return None
+        where = next((where for facts, where, _ in placing if facts.id == file_id), None)
+        return Spot(where.season, where.episode, where.last) if where else None
 
     def rematch(
         self,
@@ -715,14 +837,75 @@ class Identifier:
         *,
         kept: Collection[int] = (),
         alike: bool = False,
+        said: _Said | None = None,
     ) -> Placed:
-        """Places the files (`kinds`, the owner's file first) in the entry chosen, pinned. An
-        episode Kura can't place keeps waiting, or waits now; so does a file that keeps its own
-        kind (`kept`, in a whole title's change) and doesn't fit. With `alike`, the others are
-        files that only look the same: those that can't be the entry chosen (`_going_along`), or
-        that Kura can't place surely, keep waiting. The season the owner gives goes for those
-        whose names say none of their own, and the number for the other pieces of a special."""
+        """Places the files (`kinds`, the owner's file first) in the entry chosen, pinned, as
+        `_worked_out` says, with what else the owner `said` of their file: its piece, and the file
+        that holds its other one, which goes where it does."""
+        said = said or _Said()
         entry, home = self._chosen(conn, chosen)
+        placing, unfit = self._worked_out(
+            conn, file_id, entry, home, kinds, episode, season, kept=kept, alike=alike, said=said
+        )
+        own = next((where for facts, where, _ in placing if facts.id == file_id), None)
+        pieces: dict[int, int] = {}
+        if own is not None and said.part is not None:  # a piece is one of an episode's
+            pieces[file_id] = said.part
+            if said.other is not None and (others := _facts(conn, [said.other])):
+                placing.append((others[0], own, kinds[file_id]))
+                pieces[said.other] = 3 - said.part
+        stamp = self._now().isoformat()
+        with conn:
+            for facts, where, as_kind in placing:
+                conn.execute(
+                    """UPDATE files SET title_id = ?, anilist_id = ?, season = ?, episode = ?,
+                              episode_end = ?, part = ?, matched = 'sure', confidence = 100,
+                              pinned = 1, identified_at = ?
+                       WHERE id = ?""",
+                    (
+                        home.title_id,
+                        entry.anilist_id,
+                        where.season if where else (0 if as_kind is Kind.SPECIAL else None),
+                        where.episode if where else None,
+                        where.last if where else None,
+                        pieces.get(facts.id),
+                        stamp,
+                        facts.id,
+                    ),
+                )
+            for unplaced in unfit:  # one placed before (in a title changed whole) waits now
+                conn.execute(
+                    """UPDATE files SET title_id = NULL, season = NULL, episode = NULL,
+                              episode_end = NULL, part = NULL, matched = 'unsure', pinned = 0,
+                              identified_at = ?
+                       WHERE id = ? AND matched = 'sure'""",
+                    (stamp, unplaced),
+                )
+        return Placed(len(placing), len(unfit))
+
+    def _worked_out(
+        self,
+        conn: sqlite3.Connection,
+        file_id: int,
+        entry: Anime,
+        home: _Home,
+        kinds: dict[int, Kind],
+        episode: int | None,
+        season: int | None,
+        *,
+        kept: Collection[int] = (),
+        alike: bool = False,
+        said: _Said | None = None,
+    ) -> tuple[list[tuple[FileFacts, Placement | None, Kind]], list[int]]:
+        """Where the files (`kinds`, the owner's file first) go in the entry chosen, each with its
+        kind, and those that don't fit it; nothing is written. An episode Kura can't place keeps
+        waiting, or waits now; so does a file that keeps its own kind (`kept`, in a whole title's
+        change) and doesn't fit. With `alike`, the others are files that only look the same: those
+        that can't be the entry chosen (`_going_along`), or that Kura can't place surely, keep
+        waiting. The season the owner gives goes for those whose names say none of their own, and
+        the number for the other pieces of a special. What they `said` of their file counts over
+        its name: the last of the episodes it holds, or that it's an extra, none of the list."""
+        said = said or _Said()
         film = home.film or entry.kind is TitleKind.MOVIE or kinds[file_id] is Kind.MOVIE
         files = [_as_chosen(facts, entry, kinds[facts.id]) for facts in _facts(conn, list(kinds))]
         if alike:
@@ -730,7 +913,9 @@ class Identifier:
         first = next((facts.parsed for facts in files if facts.id == file_id), None)
         if episode is not None:
             files = [
-                _numbered(facts, episode, kinds[file_id]) if facts.id == file_id else facts
+                _numbered(facts, episode, kinds[file_id], said.last)
+                if facts.id == file_id
+                else facts
                 for facts in files
             ]
         read, by_names = {facts.id: facts for facts in files}, Told({})
@@ -757,7 +942,7 @@ class Identifier:
                 its = _numbered(its, episode, as_kind) if numbered else its
             parsed = its.parsed
             told = seasons[facts.id]
-            if film or (facts.id in clashing and not own):
+            if film or (facts.id in clashing and not own) or (own and said.extra):
                 where = None
             elif told is not None:
                 where = _in_season(parsed, entry, home, told, together)
@@ -782,33 +967,7 @@ class Identifier:
                 unfit.append(facts.id)
                 continue
             placing.append((facts, where, as_kind))
-        stamp = self._now().isoformat()
-        with conn:
-            for facts, where, as_kind in placing:
-                conn.execute(
-                    """UPDATE files SET title_id = ?, anilist_id = ?, season = ?, episode = ?,
-                              episode_end = ?, matched = 'sure', confidence = 100,
-                              pinned = 1, identified_at = ?
-                       WHERE id = ?""",
-                    (
-                        home.title_id,
-                        entry.anilist_id,
-                        where.season if where else (0 if as_kind is Kind.SPECIAL else None),
-                        where.episode if where else None,
-                        where.last if where else None,
-                        stamp,
-                        facts.id,
-                    ),
-                )
-            for unplaced in unfit:  # one placed before (in a title changed whole) waits now
-                conn.execute(
-                    """UPDATE files SET title_id = NULL, season = NULL, episode = NULL,
-                              episode_end = NULL, matched = 'unsure', pinned = 0,
-                              identified_at = ?
-                       WHERE id = ? AND matched = 'sure'""",
-                    (stamp, unplaced),
-                )
-        return Placed(len(placing), len(unfit))
+        return placing, unfit
 
     def _in_their_seasons(
         self, conn: sqlite3.Connection, files: list[FileFacts], entry: Anime, home: _Home
@@ -859,6 +1018,54 @@ class Identifier:
         entry = tmdb_only(media, number, names, show.first_aired, show.poster)
         return entry, _Home(save_show(conn, show, TitleKind.SERIES, None, self._now()), show)
 
+    def _seen(self, conn: sqlite3.Connection, chosen: int | TmdbRef) -> tuple[Anime, _Home] | None:
+        """The entry a guess is, and where its files would go, as `_chosen` finds them, with
+        nothing saved: the library's title when it has one, or the show as TMDB has it (title 0:
+        the library holds none of it yet). None for a film, and for an anime Kura would only know
+        from AniList's count. Raises LookupError as `_chosen` does."""
+        tmdb = self._tmdb()
+        if isinstance(chosen, int):
+            entry = self._anilist.entry(chosen)
+            if entry is None:
+                raise LookupError(f"AniList has no entry {chosen}.")
+            home = self._seen_home(conn, entry, tmdb)
+            return (entry, replace(home, chosen=True)) if home and not home.film else None
+        if tmdb is None:
+            raise LookupError("TMDB isn't connected: add your key in Settings to choose this.")
+        media, number = chosen
+        if media == "movie":
+            return None
+        home = self._seen_show(conn, tmdb, number)
+        if home is None or home.show is None:
+            raise LookupError("TMDB doesn't have that show any more.")
+        names = (home.show.title, home.show.original_title)
+        return tmdb_only(media, number, names, home.show.first_aired, home.show.poster), home
+
+    def _seen_home(self, conn: sqlite3.Connection, entry: Anime, tmdb: Tmdb | None) -> _Home | None:
+        """Where an AniList entry's files would go, as `_title_for` finds it, nothing saved."""
+        if tmdb is None:
+            return _known_home(conn, entry) or _held_from_anilist(conn, entry)
+        if entry.kind in (TitleKind.OVA, TitleKind.SPECIAL):
+            parent = _parent_show(conn, entry)
+            if parent is not None:
+                return parent
+        hit = self._on_tmdb(conn, tmdb, entry)
+        if hit is not None and hit.media == "movie":
+            return _Home(0, film=True)
+        found = self._seen_show(conn, tmdb, hit.id) if hit is not None else None
+        return found or _held_from_anilist(conn, entry)
+
+    def _seen_show(self, conn: sqlite3.Connection, tmdb: Tmdb, number: int) -> _Home | None:
+        """A TMDB show as the library has it, or as TMDB does when its list there is due again
+        (as `_tmdb_title` asks then) or the library holds none of it."""
+        row = conn.execute(
+            "SELECT * FROM titles WHERE tmdb_type = 'tv' AND tmdb_id = ?", (number,)
+        ).fetchone()
+        if row is not None and not due(row, self._now()):
+            return _Home(row["id"], show_of(conn, row["id"]))
+        found = tmdb.show(number)
+        return _Home(row["id"] if row is not None else 0, found) if found is not None else None
+
     def keep(self, conn: sqlite3.Connection, file_id: int) -> bool:
         """The owner says a video's match is right as it is: it stays where it is, pinned as
         their own choice, so no rescan undoes it. False when the library holds no such video with
@@ -877,7 +1084,8 @@ class Identifier:
         with conn:
             conn.execute(
                 """UPDATE files SET title_id = NULL, season = NULL, episode = NULL,
-                          episode_end = NULL, matched = 'ignored', pinned = 1, identified_at = ?
+                          episode_end = NULL, part = NULL, matched = 'ignored', pinned = 1,
+                          identified_at = ?
                    WHERE id = ?""",
                 (self._now().isoformat(), file_id),
             )
@@ -942,25 +1150,34 @@ class Identifier:
 
     def _choose_again(self, conn: sqlite3.Connection) -> None:
         """The owner's choices made before Kura had TMDB's lists, placed again by them (see
-        identify_again), with the same anime and kind. One that doesn't fit them waits for the
-        owner again."""
+        identify_again), with the same anime and kind, and the numbers and the piece they gave
+        where its name says otherwise. One that doesn't fit them waits for the owner again."""
         rows = conn.execute(
-            """SELECT f.id, f.path, f.duration, f.anilist_id, f.season, f.episode, t.kind
+            """SELECT f.id, f.path, f.duration, f.anilist_id, f.season, f.episode,
+                      f.episode_end, f.part, t.kind
                FROM files AS f JOIN titles AS t ON t.id = f.title_id
                WHERE f.pinned = 1 AND f.identified_at IS NULL AND f.matched = 'sure'
                  AND f.gone_at IS NULL AND f.anilist_id IS NOT NULL"""
         ).fetchall()
         for row in rows:
             kind = _kind_of(row)
-            named = _known(row).parsed.episode
-            episode = row["episode"] if row["episode"] != named else None
+            named = _known(row).parsed
+            theirs = (row["episode"], row["episode_end"]) != (named.episode, named.episode_end)
             try:
-                self.choose(conn, row["id"], row["anilist_id"], kind, episode=episode)
+                self.choose(
+                    conn,
+                    row["id"],
+                    row["anilist_id"],
+                    kind,
+                    episode=row["episode"] if theirs else None,
+                    last=row["episode_end"] if theirs else None,
+                    part=row["part"],
+                )
             except UnplacedError, LookupError:
                 with conn:
                     conn.execute(
                         """UPDATE files SET title_id = NULL, season = NULL, episode = NULL,
-                                  episode_end = NULL, matched = 'unsure', pinned = 0,
+                                  episode_end = NULL, part = NULL, matched = 'unsure', pinned = 0,
                                   identified_at = ?
                            WHERE id = ?""",
                         (self._now().isoformat(), row["id"]),
@@ -1171,15 +1388,20 @@ class Identifier:
             parent = _parent_show(conn, entry)
             if parent is not None:
                 return parent  # the show's specials hold it, in season 0
-        media = "movie" if entry.kind is TitleKind.MOVIE else "tv"
-        hit = _find(tmdb, entry, media)
-        if hit is None and media == "tv" and entry.kind is not TitleKind.SERIES:
-            hit = _find(tmdb, entry, "movie")  # a one-off OVA is often a film on TMDB
-        elif hit is None and media == "tv":
-            hit = self._goes_on_with(conn, tmdb, entry)
+        hit = self._on_tmdb(conn, tmdb, entry)
         if hit is not None:
             return self._tmdb_title(conn, entry, hit.media, hit.id, tmdb)
         return self._anilist_title(conn, entry)
+
+    def _on_tmdb(self, conn: sqlite3.Connection, tmdb: Tmdb, entry: Anime) -> Hit | None:
+        """The show or film TMDB has an AniList entry as, if it has it."""
+        media = "movie" if entry.kind is TitleKind.MOVIE else "tv"
+        hit = _find(tmdb, entry, media)
+        if hit is None and media == "tv" and entry.kind is not TitleKind.SERIES:
+            return _find(tmdb, entry, "movie")  # a one-off OVA is often a film on TMDB
+        if hit is None and media == "tv":
+            return self._goes_on_with(conn, tmdb, entry)
+        return hit
 
     def _goes_on_with(self, conn: sqlite3.Connection, tmdb: Tmdb, entry: Anime) -> Hit | None:
         """The TMDB show a series goes on with, when TMDB has it as the show's later seasons and
@@ -1507,6 +1729,16 @@ def _known_home(conn: sqlite3.Connection, entry: Anime) -> _Home | None:
         return _Home(row["id"], film=True)
     part = entry.kind in (TitleKind.OVA, TitleKind.SPECIAL) and row["kind"] == "series"
     return _Home(row["id"], show_of(conn, row["id"]), specials=part)
+
+
+def _held_from_anilist(conn: sqlite3.Connection, entry: Anime) -> _Home | None:
+    """The title the library keeps for an entry from AniList alone, with its count as a list."""
+    row = conn.execute(
+        "SELECT id FROM titles WHERE anilist_id = ? AND tmdb_id IS NULL", (entry.id,)
+    ).fetchone()
+    if row is None:
+        return None
+    return _Home(row["id"], show_of(conn, row["id"]), film=entry.kind is TitleKind.MOVIE)
 
 
 def _parent_show(conn: sqlite3.Connection, entry: Anime) -> _Home | None:
@@ -1864,9 +2096,10 @@ def _going_along(
     return files
 
 
-def _numbered(facts: FileFacts, episode: int, kind: Kind) -> FileFacts:
-    """A file with the number the owner gives it: a special's is one of season 0's."""
-    parsed = replace(facts.parsed, episode=episode, episode_end=None)
+def _numbered(facts: FileFacts, episode: int, kind: Kind, last: int | None = None) -> FileFacts:
+    """A file with the number the owner gives it, and the last of those it holds when they say it
+    holds several: a special's is one of season 0's."""
+    parsed = replace(facts.parsed, episode=episode, episode_end=last)
     if kind is Kind.SPECIAL:
         parsed = replace(parsed, season=0)
     return replace(facts, parsed=parsed)
@@ -2124,8 +2357,8 @@ def _mark_unlookable(
     with conn:
         conn.executemany(
             """UPDATE files SET title_id = NULL, season = NULL, episode = NULL,
-                      episode_end = NULL, matched = ?, confidence = NULL, guesses = NULL,
-                      identified_at = ?
+                      episode_end = NULL, part = NULL, matched = ?, confidence = NULL,
+                      guesses = NULL, identified_at = ?
                WHERE id = ?""",
             [
                 ("extra" if kind is Kind.EXTRA else "none", stamp, file_id)
@@ -2140,7 +2373,7 @@ def _place(conn: sqlite3.Connection, facts: FileFacts, found: _Settled, stamp: s
     where = found.where
     conn.execute(
         """UPDATE files SET title_id = ?, anilist_id = ?, season = ?, episode = ?,
-                  episode_end = ?, matched = 'sure', confidence = ?, guesses = ?,
+                  episode_end = ?, part = NULL, matched = 'sure', confidence = ?, guesses = ?,
                   identified_at = ?
            WHERE id = ? AND pinned = 0""",
         (
@@ -2164,7 +2397,7 @@ def _mark_unsure(
     state = "unsure" if ranked else "none"
     conn.executemany(
         """UPDATE files SET title_id = NULL, season = NULL, episode = NULL, episode_end = NULL,
-                  matched = ?, confidence = ?, guesses = ?, identified_at = ?
+                  part = NULL, matched = ?, confidence = ?, guesses = ?, identified_at = ?
            WHERE id = ? AND pinned = 0""",
         [
             (state, ranked[0].confidence if ranked else None, _guesses_json(ranked), stamp, f.id)

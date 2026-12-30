@@ -22,6 +22,7 @@ import {
   type TidyResult,
   useChooseMatch,
   useCover,
+  useEpisodeList,
   useIgnored,
   useIgnoreFile,
   useKeepMatch,
@@ -36,6 +37,17 @@ import { clockLength, clockTime, codecName, languages, listed, size, split } fro
 import { kindWord } from "@/lib/kinds";
 import { useSettled } from "@/lib/settled";
 import { cn } from "@/lib/utils";
+import {
+  code,
+  EpisodePicker,
+  Holds,
+  ListSkeleton,
+  pad,
+  pickFirst,
+  pickSent,
+  pickWords,
+  usePick,
+} from "./episode-list";
 
 type Kind = "episode" | "movie" | "special";
 
@@ -49,7 +61,9 @@ const TIDY = { label: "Tidy up", to: "/tidy" };
 
 /** Files Kura couldn't place surely, one at a time: which anime is this? With `?title=`, a
  * title's files all at once, to change its match; with `?file=`, one video alone, to change only
- * its own (board 3.5), `&from=tidy` when Tidy up asked. */
+ * its own (board 3.5), `&from=tidy` when Tidy up asked. A file's episode or special is picked
+ * from the guess's own list (board 3.3, `episode-list.tsx`), or given by number where Kura has
+ * no list of it. */
 export function MatchPage() {
   const [params] = useSearchParams();
   const titleId = params.has("title") ? Number(params.get("title")) : null;
@@ -247,19 +261,41 @@ function MatchFile(props: {
   // Changed by the owner, an episode's numbers say where it goes. Left as its name gives them,
   // Kura reads the name as a scan does: by its season, through the show, or by its part's start.
   const changed = numbers.season !== namedSeason || numbers.episode !== named;
-  const told = changed ? season : null;
-  const where = numbered(kind, season, number);
+  const byNumber = numbered(kind, season, number);
   const [together, setTogether] = useState(true);
   // A film is one file, with any others that hold the rest of it: episodes beside it aren't it.
   const alike = forTitle || kind !== "movie" || file.kind === "movie" ? file.alike : [];
   const chosen = guesses.find((guess) => guessKey(guess) === picked) ?? null;
+  // The guess's own list to pick the episode or special from, read with the files like it when
+  // the choice goes for them; a whole title keeps to the numbers, each file going by its own name.
+  const withAlike = together && alike.length > 0;
+  const list = useEpisodeList(file.id, forTitle ? null : chosen, kind, withAlike);
+  const listKind = kind === "movie" ? null : kind;
+  const pick = usePick(`${picked} ${kind}`, kind, list.data, file.kind === "extra");
+  // One part of two: its other one is the next file waiting in this one's folder, unless the
+  // owner says it isn't.
+  const [otherToo, setOtherToo] = useState(true);
+  const [, folder] = split(file.path);
+  const beside =
+    alone === null && !forTitle && (pick?.part === 1 || pick?.part === 2)
+      ? props.next.find((each) => split(each.path)[1] === folder)
+      : undefined;
+  const other = beside && otherToo ? beside : null;
+  // The others the choice goes for: not the one that's this file's other part.
+  const others = other ? alike.filter((id) => id !== other.id) : alike;
+  const sent = pick ? pickSent(pick) : null;
+  const where = pick ? pickWords(pick, other !== null) : byNumber;
+  const told = sent ? (sent.season ?? null) : changed ? season : null;
   // One video's match picked again with nothing about it changed: it stays where it is, as it
   // is, whatever its name says, and nothing of it is read again.
   const touched =
     kind !== asKind(file.kind) ||
-    (kind === "episode" && changed) ||
-    (kind === "special" && numbers.special !== "");
+    (pick
+      ? !pick.untouched
+      : (kind === "episode" && changed) || (kind === "special" && numbers.special !== ""));
   const stays = now !== null && chosen !== null && isNow(chosen, now) && !touched;
+  // Picked from a list, the choice waits for an episode, or for ones that follow each other.
+  const ready = chosen !== null && (stays || pick === null || where !== null);
   const busy = choose.isPending || keep.isPending || ignore.isPending;
 
   // 1, 2 or 3 picks a guess, as the board says, unless the owner is typing.
@@ -295,22 +331,22 @@ function MatchFile(props: {
     if (stays)
       return keep.mutate({ path: `/review/${file.id}/keep` }, { onSuccess: () => leave() });
     // The number goes only when the owner gave one its name doesn't, and the season with any
-    // change to an episode's numbers.
+    // change to an episode's numbers; picked from the list, what the ticks say goes.
     const given = number !== "" && (kind === "special" || number !== named);
+    const said = sent
+      ? { ...sent, ...(other ? { other: other.id } : {}) }
+      : {
+          ...(given ? { episode: Number(number) } : {}),
+          ...(told !== null ? { season: told } : {}),
+        };
     // A whole title goes at once, each file keeping its kind; or the file, with its alike.
-    const which = forTitle ? { title: forTitle.id } : { also: together ? alike : [] };
+    const which = forTitle ? { title: forTitle.id } : { also: together ? others : [] };
     // An AniList entry by its number, or a show or film only TMDB knows by TMDB's.
     const entry =
       chosen.anilistId !== null
         ? { anilistId: chosen.anilistId }
         : { tmdbType: chosen.tmdbType, tmdbId: chosen.tmdbId };
-    const body: Choice = {
-      ...entry,
-      kind,
-      ...(given ? { episode: Number(number) } : {}),
-      ...(told !== null ? { season: told } : {}),
-      ...which,
-    };
+    const body: Choice = { ...entry, kind, ...said, ...which };
     choose.mutate(
       { path: `/review/${file.id}`, body },
       {
@@ -418,7 +454,7 @@ function MatchFile(props: {
                   key={guessKey(guess)}
                   guess={guess}
                   index={index}
-                  where={where}
+                  where={guess === chosen ? where : byNumber}
                   now={now !== null && isNow(guess, now)}
                 />
               ))}
@@ -453,47 +489,74 @@ function MatchFile(props: {
             <span className="font-bold text-13">It is a</span>
             <Segmented label="Kind of file" value={kind} options={KINDS} onChange={setKind} />
           </div>
-          {kind === "episode" && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span id="match-which" className="font-bold text-13">
-                Which episode
-              </span>
-              <fieldset aria-labelledby="match-which" className="flex items-center gap-2.5">
-                <NumberField
-                  label="Season"
-                  labelClassName="text-13 text-fg-muted"
-                  value={numbers.season}
-                  onChange={(digits) => setNumbers((before) => ({ ...before, season: digits }))}
-                  className="w-16 px-3"
-                />
-                <NumberField
-                  label="Episode"
-                  labelClassName="text-13 text-fg-muted"
-                  value={numbers.episode}
-                  onChange={(digits) => setNumbers((before) => ({ ...before, episode: digits }))}
-                  className="w-20 px-3"
-                />
-              </fieldset>
-            </div>
-          )}
-          {kind === "special" && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <NumberField
-                label="Which special"
-                labelClassName="font-bold text-13"
-                value={numbers.special}
-                onChange={(digits) => setNumbers((before) => ({ ...before, special: digits }))}
-                placeholder="If you know it"
-                className="w-36"
-              />
-            </div>
+          {listKind && pick ? (
+            <>
+              <EpisodePicker key={`${picked} ${kind}`} kind={listKind} pick={pick} />
+              {pick.single && <Holds pick={pick} />}
+              {beside && (
+                <TickOption on={otherToo} onChange={setOtherToo}>
+                  <span className="font-extrabold">The next file here is its other part</span>
+                  <span className="font-mono text-12 text-fg-muted [overflow-wrap:anywhere]">
+                    {split(beside.path)[0]}
+                  </span>
+                </TickOption>
+              )}
+            </>
+          ) : listKind && list.isLoading ? (
+            <ListSkeleton kind={listKind} />
+          ) : (
+            <>
+              {list.isError && (
+                <p role="status" className="text-13 text-fg-muted">
+                  {list.error.message} Give its number instead.
+                </p>
+              )}
+              {kind === "episode" && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span id="match-which" className="font-bold text-13">
+                    Which episode
+                  </span>
+                  <fieldset aria-labelledby="match-which" className="flex items-center gap-2.5">
+                    <NumberField
+                      label="Season"
+                      labelClassName="text-13 text-fg-muted"
+                      value={numbers.season}
+                      onChange={(digits) => setNumbers((before) => ({ ...before, season: digits }))}
+                      className="w-16 px-3"
+                    />
+                    <NumberField
+                      label="Episode"
+                      labelClassName="text-13 text-fg-muted"
+                      value={numbers.episode}
+                      onChange={(digits) =>
+                        setNumbers((before) => ({ ...before, episode: digits }))
+                      }
+                      className="w-20 px-3"
+                    />
+                  </fieldset>
+                </div>
+              )}
+              {kind === "special" && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <NumberField
+                    label="Which special"
+                    labelClassName="font-bold text-13"
+                    value={numbers.special}
+                    onChange={(digits) => setNumbers((before) => ({ ...before, special: digits }))}
+                    placeholder="If you know it"
+                    className="w-36"
+                  />
+                </div>
+              )}
+            </>
           )}
 
-          {alike.length > 0 && (
+          {others.length > 0 && (
             <Together
               file={file}
               kind={kind}
-              others={props.next.filter((other) => alike.includes(other.id))}
+              count={others.length}
+              others={props.next.filter((each) => others.includes(each.id))}
               season={told}
               wholeTitle={forTitle !== null}
               on={together}
@@ -515,12 +578,17 @@ function MatchFile(props: {
                 page. */}
             <Button
               variant="primary"
-              disabled={!chosen || busy}
+              disabled={!ready || busy}
               onClick={confirm}
               className="ml-auto min-w-0 max-w-full"
             >
               <span className="min-w-0 truncate">
-                {chosen ? confirmText(chosen.title, stays ? null : where) : "Pick the anime first"}
+                {!chosen
+                  ? "Pick the anime first"
+                  : pick && listKind && !ready
+                    ? pickFirst(pick, listKind)
+                    : confirmText(chosen.title, stays && !pick ? null : where) +
+                      (other ? ", in 2 parts" : "")}
               </span>
             </Button>
           </div>
@@ -530,7 +598,8 @@ function MatchFile(props: {
       {props.next.length > 0 && (
         <UpNext
           files={props.next.slice(0, 4)}
-          following={together ? alike : []}
+          following={together ? others : []}
+          part={other && pick?.part ? { file: other.id, number: 3 - pick.part } : null}
           deletes={props.deletes}
         />
       )}
@@ -723,6 +792,9 @@ function Together(props: {
   file: WaitingFile;
   /** What the owner says the files are. */
   kind: Kind;
+  /** How many other files the choice goes for. */
+  count: number;
+  /** Those of them that wait after this one. */
   others: WaitingFile[];
   /** The season the owner gave: the others whose names say none go there too. */
   season: number | null;
@@ -731,7 +803,7 @@ function Together(props: {
   on: boolean;
   onChange: (on: boolean) => void;
 }) {
-  const count = props.file.alike.length;
+  const { count } = props;
   const tag = props.file.group ? `[${props.file.group}] ` : "";
   const others = props.others.flatMap((other) =>
     other.episode === null
@@ -747,6 +819,31 @@ function Together(props: {
       )
       .join(" to "),
   );
+  return (
+    <TickOption on={props.on} onChange={props.onChange}>
+      <span className="font-extrabold">
+        {props.wholeTitle
+          ? `Use this for its other ${count === 1 ? "file" : `${count} files`}`
+          : `Use this for the ${count === 1 ? "other" : `${count} other`} ${tag}${count === 1 ? "file" : "files"} here`}
+      </span>
+      {props.kind === "special" && !props.wholeTitle ? (
+        <span className="text-12 text-fg-muted">
+          {count === 1 ? "It" : "Each"} goes where its own name says
+        </span>
+      ) : (
+        numbers.length > 0 && (
+          <span className="text-12 text-fg-muted">
+            {coded ? "" : others.length === 1 ? "Episode " : "Episodes "}
+            {listed(numbers)}, numbered from their names
+          </span>
+        )
+      )}
+    </TickOption>
+  );
+}
+
+/** Something more the choice goes for, ticked on or off: what it is, and a line under it. */
+function TickOption(props: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
   return (
     <label className="press flex min-h-13 cursor-pointer items-center gap-3 rounded-16 border border-edge bg-glass px-3.5 py-2">
       <input
@@ -764,31 +861,19 @@ function Together(props: {
       >
         {props.on && <Check size={12} strokeWidth={3.4} />}
       </span>
-      <span className="flex flex-col">
-        <span className="font-extrabold">
-          {props.wholeTitle
-            ? `Use this for its other ${count === 1 ? "file" : `${count} files`}`
-            : `Use this for the ${count === 1 ? "other" : `${count} other`} ${tag}${count === 1 ? "file" : "files"} here`}
-        </span>
-        {props.kind === "special" && !props.wholeTitle ? (
-          <span className="text-12 text-fg-muted">
-            {count === 1 ? "It" : "Each"} goes where its own name says
-          </span>
-        ) : (
-          numbers.length > 0 && (
-            <span className="text-12 text-fg-muted">
-              {coded ? "" : others.length === 1 ? "Episode " : "Episodes "}
-              {listed(numbers)}, numbered from their names
-            </span>
-          )
-        )}
-      </span>
+      <span className="flex min-w-0 flex-col">{props.children}</span>
     </label>
   );
 }
 
-function UpNext(props: { files: WaitingFile[]; following: number[]; deletes: Deletes | null }) {
-  const { files, following, deletes } = props;
+function UpNext(props: {
+  files: WaitingFile[];
+  following: number[];
+  /** The file that goes with this choice as its other part, and which part it is. */
+  part: { file: number; number: number } | null;
+  deletes: Deletes | null;
+}) {
+  const { files, following, part, deletes } = props;
   return (
     <section
       aria-labelledby="next-title"
@@ -811,9 +896,11 @@ function UpNext(props: { files: WaitingFile[]; following: number[]; deletes: Del
                 {name}
               </span>
               <span className="text-12 text-fg-muted">
-                {following.includes(file.id)
-                  ? "follows this choice"
-                  : `${folder} · ${describe(file)}`}
+                {part?.file === file.id
+                  ? `part ${part.number} of this choice`
+                  : following.includes(file.id)
+                    ? "follows this choice"
+                    : `${folder} · ${describe(file)}`}
               </span>
               <FileMenu label={`More for ${name}`} file={file} deletes={deletes} where={where} />
               {asked && <div className="basis-full pb-3">{asked}</div>}
@@ -965,7 +1052,7 @@ function numbered(kind: Kind, season: number | null, number: string): string | n
   return season !== null ? code(season, Number(number)) : `episode ${Number(number)}`;
 }
 
-/** "S03E08". */
+/** An episode by its numbers; its season when one is known. */
 interface Numbered {
   season: number | null;
   episode: number;
@@ -986,14 +1073,6 @@ function runs(episodes: Numbered[]): Numbered[][] {
   return found.flatMap((run) =>
     run.length > 2 ? [[...run.slice(0, 1), ...run.slice(-1)]] : run.map((each) => [each]),
   );
-}
-
-function code(season: number, episode: number): string {
-  return `S${pad(season)}E${pad(episode)}`;
-}
-
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
 }
 
 function capitalized(text: string): string {

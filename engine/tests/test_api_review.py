@@ -3,13 +3,14 @@
 import json
 import sqlite3
 import time
+from datetime import date
 from pathlib import Path
 from typing import cast
 
 import pytest
 from fastapi.testclient import TestClient
 
-from kura import credentials
+from kura import credentials, titles
 from kura.anilist import API as ANILIST
 from kura.anilist import AniList
 from kura.api import create_app
@@ -19,8 +20,9 @@ from kura.tmdb import API as TMDB
 from kura.web import Service
 from tests.conftest import TOKEN
 from tests.fake_web import Asked, FakeWeb, reply
-from tests.services import SAVED, internet
+from tests.services import SAVED, internet, tmdb_show
 from tests.shelf import identify, library
+from tests.tmdb_data import tv_details
 
 COWBOY_BEBOP = json.loads((SAVED / "cowboy-bebop.json").read_text(encoding="utf-8"))
 SERIES = next(m for m in COWBOY_BEBOP["data"]["Page"]["media"] if m["id"] == 1)
@@ -594,3 +596,267 @@ def test_a_video_without_a_match_has_none_to_keep(
     assert [answer.status_code for answer in answers] == [404, 404]
     assert answers[0].json()["detail"] == "That video has no match to keep."
     assert conn.execute("SELECT COUNT(*) FROM files WHERE pinned = 1").fetchone()[0] == 0
+
+
+# The show's own list on "Which anime is this?" (board 3.3).
+
+
+def _picked(
+    client: TestClient,
+    file_id: int,
+    kind: str,
+    *,
+    anilist: int = 1,
+    alike: bool = False,
+) -> dict[str, object]:
+    """What a guess's show lists for a file, as the page asks for it (Cowboy Bebop's, unless
+    another AniList entry is given), read alone or with the files like it."""
+    asked = {"anilist": anilist, "kind": kind, "alike": alike}
+    answer = client.get(f"/review/{file_id}/episodes", params=asked)
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def _states(found: dict[str, object]) -> dict[tuple[int, int], str]:
+    listed = cast("list[dict[str, object]]", found["episodes"])
+    return {
+        (cast("int", each["season"]), cast("int", each["number"])): cast("str", each["state"])
+        for each in listed
+    }
+
+
+def _spot(conn: sqlite3.Connection, file_id: int) -> tuple[object, ...]:
+    row = conn.execute(
+        "SELECT season, episode, episode_end, part, pinned FROM files WHERE id = ?", (file_id,)
+    ).fetchone()
+    return tuple(row)
+
+
+def test_a_guess_lists_its_shows_episodes_and_where_the_files_name_puts_it(
+    client: TestClient, waiting: FakeWeb, paths: DataPaths, conn: sqlite3.Connection
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    waiting.answers[f"POST {ANILIST}"] = _entry_or_search
+    [first, *_] = client.get("/review").json()
+    kept = "SELECT (SELECT COUNT(*) FROM titles), (SELECT COUNT(*) FROM anilist_links)"
+    before = tuple(conn.execute(kept).fetchone())
+
+    found = _picked(client, first["id"], "episode")
+
+    listed = cast("list[dict[str, object]]", found["episodes"])
+    assert len(listed) == 29  # Cowboy Bebop's 26 episodes and its 3 specials
+    assert {
+        "season": 1,
+        "number": 2,
+        "name": "Stray Dog Strut",
+        "minutes": 24,
+        "state": "missing",
+    } in listed
+    assert set(_states(found).values()) == {"missing"}  # the library holds none of it
+    assert found["at"] == {"season": 1, "episode": 3, "last": None, "part": None}  # "ep03"
+    assert found["sits"] is False  # by its name: it isn't the show's yet
+    assert tuple(conn.execute(kept).fetchone()) == before  # only looked at: nothing is saved
+
+
+def test_the_list_says_what_the_library_holds_and_where_a_video_sits(
+    client: TestClient, bebop: list[int]
+):
+    found = _picked(client, bebop[1], "episode")
+
+    states = _states(found)
+    assert [states[(1, number)] for number in (1, 2, 3, 4)] == [
+        "held",
+        "missing",  # its own episode: no other video holds it
+        "held",
+        "missing",
+    ]
+    assert found["at"] == {"season": 1, "episode": 2, "last": None, "part": None}
+    assert found["sits"] is True  # where it is, whatever its name says
+
+
+def test_an_episode_still_to_air_says_so(client: TestClient, waiting: FakeWeb, paths: DataPaths):
+    credentials.save(paths, "tmdb", "a-test-key")
+    waiting.answers[f"POST {ANILIST}"] = _entry_or_search
+    airing = tv_details(
+        30991,
+        "Cowboy Bebop",
+        (26,),
+        first_aired=date(1998, 4, 3),
+        status="Returning Series",
+        aired={(1, 26): date(2099, 1, 1)},
+    )
+    waiting.answers[f"GET {TMDB}/tv/30991"] = tmdb_show(airing)
+    [first, *_] = client.get("/review").json()
+
+    states = _states(_picked(client, first["id"], "episode"))
+
+    assert (states[(1, 25)], states[(1, 26)]) == ("missing", "upcoming")
+
+
+def test_a_film_has_no_list_to_pick_from(client: TestClient, bebop: list[int]):
+    nothing: dict[str, object] = {"episodes": [], "at": None, "sits": False}
+
+    assert _picked(client, bebop[0], "movie") == nothing  # the owner says it's a film
+    assert _picked(client, bebop[0], "episode", anilist=5) == nothing  # the entry is one
+
+
+def test_an_anime_only_anilist_lists_has_no_list_till_the_library_holds_it(
+    client: TestClient, waiting: FakeWeb
+):
+    waiting.answers[f"POST {ANILIST}"] = _entry_or_search  # and no TMDB key
+    [first, *_] = client.get("/review").json()
+
+    found = _picked(client, first["id"], "episode")
+
+    assert found == {"episodes": [], "at": None, "sits": False}
+
+
+def test_offline_a_guesss_list_says_so(client: TestClient, waiting: FakeWeb):
+    [first, *_] = client.get("/review").json()
+    waiting.offline = True
+
+    answer = client.get(f"/review/{first['id']}/episodes", params={"anilist": 1})
+
+    assert answer.status_code == 503
+    # It only looked, so nothing could have changed: the page says what to do instead.
+    assert answer.json()["detail"] == "Kura couldn't reach the service (no internet)."
+
+
+def test_a_file_that_holds_several_takes_the_run_of_them_ticked(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    specials = {"anilistId": 1, "kind": "special", "episode": 2, "last": 3}
+    episodes = {"anilistId": 1, "kind": "episode", "season": 1, "episode": 5, "last": 6}
+
+    client.post(f"/review/{bebop[1]}", json=specials)
+    client.post(f"/review/{bebop[2]}", json=episodes)
+
+    assert _spot(conn, bebop[1]) == (0, 2, 3, None, 1)
+    assert _spot(conn, bebop[2]) == (1, 5, 6, None, 1)
+
+
+def test_one_part_of_a_special_takes_the_next_file_as_its_other_part(
+    client: TestClient, waiting: FakeWeb, paths: DataPaths, conn: sqlite3.Connection
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    waiting.answers[f"POST {ANILIST}"] = _entry_or_search
+    [first, second, *_] = client.get("/review").json()
+    choice = {"anilistId": 1, "kind": "special", "episode": 2, "part": 1, "other": second["id"]}
+
+    answer = client.post(f"/review/{first['id']}", json=choice).json()
+
+    assert answer["placed"] == 2
+    assert _spot(conn, first["id"]) == (0, 2, None, 1, 1)
+    assert _spot(conn, second["id"]) == (0, 2, None, 2, 1)
+    assert titles.pieces(conn) == {first["id"]: 1, second["id"]: 2}  # pieces, never copies
+    assert len(client.get("/review").json()) == 2
+    at = _picked(client, second["id"], "special")["at"]
+    assert at == {"season": 0, "episode": 2, "last": None, "part": 2}  # as the owner said
+
+
+def test_the_second_part_takes_the_next_file_as_the_first(
+    client: TestClient, waiting: FakeWeb, paths: DataPaths, conn: sqlite3.Connection
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    waiting.answers[f"POST {ANILIST}"] = _entry_or_search
+    [first, second, *_] = client.get("/review").json()
+    choice = {"anilistId": 1, "kind": "special", "episode": 2, "part": 2, "other": second["id"]}
+
+    client.post(f"/review/{first['id']}", json=choice)
+
+    assert (_spot(conn, first["id"])[3], _spot(conn, second["id"])[3]) == (2, 1)
+
+
+def test_a_new_choice_forgets_the_part_said_before(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    special = {"anilistId": 1, "kind": "special", "episode": 2}
+    client.post(f"/review/{bebop[1]}", json={**special, "part": 2})
+    said = _spot(conn, bebop[1])
+
+    client.post(f"/review/{bebop[1]}", json=special)
+
+    assert (said, _spot(conn, bebop[1])) == ((0, 2, None, 2, 1), (0, 2, None, None, 1))
+
+
+def test_an_extra_is_none_of_the_specials_listed(
+    client: TestClient,
+    bebop: list[int],
+    paths: DataPaths,
+    conn: sqlite3.Connection,
+    root: Path,
+):
+    library(conn, root, ["Cowboy Bebop/Cowboy Bebop - S00E02.mkv"])
+    identify(paths, conn, internet())
+    [named] = [row[0] for row in conn.execute("SELECT id FROM files WHERE path LIKE '%S00E02%'")]
+    by_name = _spot(conn, named)
+
+    client.post(f"/review/{named}", json={"anilistId": 1, "kind": "special", "extra": True})
+
+    assert by_name[:2] == (0, 2)  # its name says a special's number
+    assert _spot(conn, named) == (0, None, None, None, 1)  # the owner's word counts
+    found = _picked(client, named, "special")
+    assert (found["at"], found["sits"]) == (None, True)  # in the show, at none of its list
+
+
+def test_a_video_placed_as_a_special_is_asked_about_as_one(client: TestClient, bebop: list[int]):
+    client.post(f"/review/{bebop[1]}", json={"anilistId": 1, "kind": "special", "episode": 2})
+
+    [special] = client.get("/review", params={"file": bebop[1]}).json()
+    [episode] = client.get("/review", params={"file": bebop[0]}).json()
+
+    assert (special["kind"], episode["kind"]) == ("special", "episode")
+
+
+def test_the_list_ticks_where_the_choice_then_puts_the_file(
+    client: TestClient, waiting: FakeWeb, paths: DataPaths, conn: sqlite3.Connection
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    [first, *_] = client.get("/review").json()
+    choice = {"anilistId": 813, "kind": "episode", "also": first["alike"]}  # Dragon Ball Z
+
+    found = _picked(client, first["id"], "episode", anilist=813, alike=True)
+    client.post(f"/review/{first['id']}", json=choice)
+    at = cast("dict[str, object]", found["at"])
+
+    assert (at["season"], at["episode"], at["last"]) == _spot(conn, first["id"])[:3] == (1, 3, None)
+
+
+def test_the_list_reads_a_file_with_the_files_like_it(
+    client: TestClient, web: FakeWeb, paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # The release leaves out TMDB's eighteenth: a file with no title of its own goes as the ones
+    # around it do, as the choice made for them all would put it.
+    credentials.save(paths, "tmdb", "a-test-key")
+    titles_ = (
+        (19, " - The Ghost of Maidens Peak"),
+        (20, ""),
+        (21, " - Abra and the Psychic Showdown"),
+    )
+    library(conn, root, [f"PKMN/PKMN - S01E{number}{title}.mkv" for number, title in titles_])
+    identify(paths, conn, internet())
+    web.answers.update(internet().answers)
+    [_, bare, _] = client.get("/review").json()
+    assert len(bare["alike"]) == 2
+
+    def at(found: dict[str, object]) -> tuple[object, object]:
+        spot = cast("dict[str, object]", found["at"])
+        return spot["season"], spot["episode"]
+
+    alone = _picked(client, bare["id"], "episode", anilist=527)
+    together = _picked(client, bare["id"], "episode", anilist=527, alike=True)
+
+    assert (at(alone), at(together)) == ((1, 20), (1, 21))
+
+
+def test_a_show_only_tmdb_knows_lists_its_episodes_by_tmdbs_number(
+    client: TestClient, waiting: FakeWeb, paths: DataPaths
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    [first, *_] = client.get("/review").json()
+
+    found = client.get(f"/review/{first['id']}/episodes", params={"tmdb": 30991}).json()
+    neither = client.get(f"/review/{first['id']}/episodes")
+
+    assert len(found["episodes"]) == 29  # Cowboy Bebop, as TMDB lists it
+    assert neither.status_code == 422  # which show is it?

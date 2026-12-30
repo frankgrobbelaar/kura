@@ -14,7 +14,7 @@ from kura import credentials, review
 from kura.anilist import API as ANILIST
 from kura.config import DataPaths
 from kura.core.names import Kind
-from kura.identify import Identifier, UnplacedError
+from kura.identify import Identifier, Listing, UnplacedError
 from kura.tmdb import API as TMDB
 from tests.fake_web import Asked, reply
 from tests.services import POKEMON, internet, tmdb_show
@@ -249,6 +249,34 @@ def test_a_series_of_its_own_in_a_long_show_counts_from_its_first_episode(
 
     assert episodes(conn) == where
     assert done.unsure == 0
+
+
+def test_a_video_sits_in_a_show_only_as_the_anime_its_matched_to(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # Picked as Pokémon Journeys, which TMDB keeps in the same show, the video is listed where
+    # that choice would put it by its name, not where it sits as Pokémon.
+    web = internet()
+    web.answers[f"GET {TMDB}/tv/{POKEMON}"] = tmdb_show(
+        tv_details(
+            POKEMON,
+            "Pokémon",
+            (82, 36, 41, 52, 65, 48, 42, 46),
+            first_aired=date(1997, 4, 1),
+            aired={(6, 1): date(2019, 11, 17)},
+            season_names={6: "Pokémon Journeys"},
+        )
+    )
+    library(conn, root, ["Pokemon/Pokemon - 002.mkv"])
+    identify(paths, conn, web)
+    [video] = (row[0] for row in conn.execute("SELECT id FROM files"))
+    owner = Identifier(paths, web, now=lambda: NOW)
+
+    def listed(found: Listing) -> tuple[bool, Spot | None]:
+        return found.sits, found.at and (found.at.season, found.at.episode)
+
+    assert listed(owner.look(conn, video, 527, Kind.EPISODE)) == (True, (1, 2))
+    assert listed(owner.look(conn, video, 112153, Kind.EPISODE)) == (False, (6, 2))
 
 
 def test_parts_no_season_is_called_as_wait_when_they_all_count_from_one(

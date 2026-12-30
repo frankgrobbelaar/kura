@@ -31,8 +31,9 @@ Continue watching and Coming up on Home, the overnight health check, ticks on a 
 the library at a glance and a poster of the owner's choosing. Kura 0.1.0, the first release,
 went out on 2026-10-12, and 1.0.0, the first meant for everyday use, on 2026-10-18;
 CHANGELOG.md has every release since. Since 1.0, details open as a card with a picture from the
-episode (What's next, 14), and one video's match is changed from its menu (15). Everything in
-[What's next](#whats-next) is built but the match screen's own list (16).
+episode (What's next, 14), one video's match is changed from its menu (15), and "Which anime is
+this?" lists a show's episodes and specials to pick a video's from (16). Everything in
+[What's next](#whats-next) is built.
 
 ## Ground rules
 
@@ -216,6 +217,22 @@ Everything decided so far. Don't ask again; change only with the owner.
   again; "Not anime, ignore it" sets it aside. The page the owner came from says where it
   went ("… is now …", "Open it"; "See it" for one set aside), and a title's only video
   changed from that title's page opens its new title.
+- **The match screen's own list** (the owner, 2026-12-29, of board 3.3: "Yes"; built
+  2026-12-30): on "Which anime is this?", the guess picked lists its show's episodes, or its
+  specials, under "It is a": the missing ones first, then what the library holds, then what
+  hasn't aired, each a tick with its code, name, length and state, in a box that keeps to a
+  height, opens at what's ticked and has a search of its own. The ticks start where the video
+  sits (one whose match is changed) or where its name puts it, read with the files like it
+  when the choice goes for them. Left as they came for a waiting file, Kura reads the names as
+  before; the owner's own ticks go as said. Several ticked that follow each other in a season
+  are one file's ("S00E02 and S00E03", "S01E02 to S01E04"); ones that don't follow each other
+  can't be confirmed, and the page says why. One ticked, "This file holds" all of it or one
+  part of it (1 to 9), and in the waiting queue the next file in its folder can go as the
+  other part of two; a part the owner says counts over the file's name (`files.part`). "None
+  of these", under a list of specials, files an extra the list doesn't name. There's no list
+  for a film, for a whole title's change, for an anime Kura has no list of (no TMDB show), or
+  when a list can't be had: then the number boxes, as before. The Tab key stops at the list
+  once; the arrow keys, Home and End go along it.
 - **AI and tools** in Settings (the owner, 2026-12-09: "add all the AI models in a new section,
   so we can see all that has been downloaded and not downloaded", "explaining nicely what they
   are used for", "add the official links as well"): everything Kura uses, AI models then tools,
@@ -666,9 +683,11 @@ Everything decided so far. Don't ask again; change only with the owner.
     Workflows canvas (Decisions › Change match, a video at a time): "Change match…" on a
     title's videos, a video's card and Tidy up's changes and copies, "Which anime is this?"
     for the one video with "Matched now", and the note saying where it went: done.
-16. The match screen's own list (board 3.3, the owner's "Yes" on 2026-12-29): on "Which anime
-    is this?", the show's episodes or specials to pick from, the missing ones first, several
-    ticked for a file that holds more than one, or one part of one: to build.
+16. The match screen's own list (2026-12-30), board 3.3 of the Kura Workflows canvas, the
+    owner's "Yes" on 2026-12-29 (Decisions › The match screen's own list): on "Which anime is
+    this?", the show's episodes or specials to pick from, the missing ones first, several
+    ticked for a file that holds more than one, or one part of one with the next file as its
+    other part, and "None of these" for an extra: done.
 
 Licences, all settled (the owner, 2026-10-14). ffmpeg: Kura doesn't ship it; the first run
 downloads an LGPL build (LGPL-3.0-or-later: BtbN builds with version 3) from the source

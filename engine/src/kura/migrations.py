@@ -431,4 +431,9 @@ MIGRATIONS: Final[tuple[str, ...]] = (
           AND (matched IN ('none', 'unsure') OR season IS NULL OR season = 0
                OR title_id IN (SELECT id FROM titles WHERE kind <> 'series'));
     """,
+    # 34. Which piece of its episode a video is, when the owner says so on "Which anime is this?"
+    #     ("One part of it"): NULL leaves it to the file's name and length (kura/core/pieces.py).
+    """
+    ALTER TABLE files ADD COLUMN part INTEGER;
+    """,
 )

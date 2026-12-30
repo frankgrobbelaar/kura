@@ -36,9 +36,10 @@ One anime per folder, a franchise in sub-folders, or everything in one heap: Kur
 video (length, picture, sound and subtitles) and finds each one on AniList and TMDB, however it's
 named: a long show's seasons by their numbers or their own names, specials and OVAs by theirs, a
 film among its series' films, two episodes in one file, or one episode in two. Anything it isn't
-sure of waits for you on "Which anime is this?", with stills and a quick look at the file.
+sure of waits for you on "Which anime is this?", with stills, a quick look at the file, and the
+show's own list to tick its episode in: the ones you're missing first.
 
-![Which anime is this? Stills, what reading the file showed, and Kura's best guesses](docs/readme/match.png)
+![Which anime is this? Stills, what reading the file showed, Kura's best guesses and the show's episodes to pick from](docs/readme/match.png)
 
 A match that's wrong is put right at any time, from the video's own menu: "Change match…" asks
 about that one video, with Kura's guesses and the anime it's matched to now, and only that video

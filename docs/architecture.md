@@ -196,7 +196,15 @@ video's match can be changed alone as well (`review.of_file`, `GET /review?file=
 about as a waiting file is, with what it's matched to now among its guesses, and the owner's
 choice places it by its own name (`Identifier.choose`), pinned, while the title's other videos
 stay; a match the owner says is right is pinned where it is, nothing of it read again
-(`Identifier.keep`). Last,
+(`Identifier.keep`). The owner picks a file's episode from the guess's own list
+(`Identifier.look`, `GET /review/{id}/episodes`): the show's episodes and specials, which of them
+the library's other videos hold, and where the file is among them: where it sits, when it's
+matched to that guess already, or else where the choice would put it by its name, alone or with
+the files waiting beside it that are like it (`review.alike`), worked out as the choice is and
+nothing saved. What's picked goes with the choice: the last of several episodes that follow each
+other, which piece of its one episode the file is (`files.part`, which counts over its name in
+`titles.pieces`) with the file that holds the other piece of two, or that a special is an extra,
+none of the list. Last,
 the scan checks the library: each series with a folder of its own gets its `Kura - Gap analysis.md`
 (`kura/reports.py`), rewritten only when its news changes. The missing episodes are the ones TMDB
 lists as aired that no file holds (`kura/core/gaps.py`), or without a TMDB key the ones AniList
