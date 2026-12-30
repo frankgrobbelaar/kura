@@ -399,3 +399,198 @@ def test_a_file_from_another_title_cant_change_this_ones_match(
     )
 
     assert answer.status_code == 404
+
+
+@pytest.fixture
+def bebop(paths: DataPaths, conn: sqlite3.Connection, root: Path, web: FakeWeb) -> list[int]:
+    """Three Cowboy Bebop episodes Kura matched by itself: their files, in episode order."""
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, [f"Cowboy Bebop/Cowboy Bebop - 0{n}.mkv" for n in (1, 2, 3)])
+    identify(paths, conn, internet())
+    web.answers.update(internet().answers)
+    return [row[0] for row in conn.execute("SELECT id FROM files ORDER BY path")]
+
+
+def test_one_video_is_asked_about_alone_with_what_its_matched_to_now(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    [title] = [row[0] for row in conn.execute("SELECT id FROM titles")]
+
+    [found] = client.get("/review", params={"file": bebop[1]}).json()
+
+    assert (found["id"], found["episode"], found["alike"]) == (bebop[1], 2, [])
+    assert found["matched"] == {
+        "titleId": title,
+        "name": "Cowboy Bebop",
+        "files": 3,
+        "anilistId": 1,
+        "tmdbType": None,
+        "tmdbId": None,
+    }
+    assert [guess["anilistId"] for guess in found["guesses"]].count(1) == 1  # among its guesses
+
+
+def test_one_videos_new_match_moves_it_alone_and_sticks(
+    client: TestClient, bebop: list[int], paths: DataPaths, conn: sqlite3.Connection
+):
+    [title] = [row[0] for row in conn.execute("SELECT id FROM titles")]
+
+    answer = client.post(f"/review/{bebop[1]}", json={"anilistId": 813, "kind": "episode"}).json()
+
+    assert (answer["placed"], answer["waiting"], answer["title"]) == (1, 0, "Dragon Ball Z")
+    rows = conn.execute("SELECT title_id, episode, pinned FROM files ORDER BY path").fetchall()
+    assert [tuple(row) for row in rows] == [
+        (title, 1, 0),
+        (answer["titleId"], 2, 1),  # by its own name's number, in the title chosen
+        (title, 3, 0),
+    ]
+    [again] = client.get("/review", params={"file": bebop[1]}).json()
+    assert (again["matched"]["name"], again["matched"]["files"]) == ("Dragon Ball Z", 1)
+    assert again["matched"]["anilistId"] == 813
+    now = again["guesses"][0]  # what the owner chose leads the guesses Kura had
+    assert (now["anilistId"], now["title"], now["kind"]) == (813, "Dragon Ball Z", "series")
+    assert (now["confidence"], now["reasons"]) == (100, ["Your choice"])
+    assert [guess["anilistId"] for guess in again["guesses"]].count(813) == 1
+
+    identify(paths, conn, internet())  # a rescan
+    row = conn.execute("SELECT title_id, pinned FROM files WHERE id = ?", (bebop[1],)).fetchone()
+    assert tuple(row) == (answer["titleId"], 1)
+
+
+def test_what_a_video_is_matched_to_now_shows_the_poster_the_owner_chose(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    client.post(f"/review/{bebop[1]}", json={"anilistId": 813, "kind": "episode"})
+    with conn:
+        conn.execute("UPDATE titles SET poster = '/its-own.jpg' WHERE name = 'Dragon Ball Z'")
+
+    [found] = client.get("/review", params={"file": bebop[1]}).json()
+    assert found["guesses"][0]["cover"] == "/its-own.jpg"
+
+    with conn:
+        conn.execute("UPDATE titles SET poster_choice = '/chosen.jpg' WHERE name = 'Dragon Ball Z'")
+    [found] = client.get("/review", params={"file": bebop[1]}).json()
+    assert found["guesses"][0]["cover"] == "/chosen.jpg"
+
+
+def test_the_owners_own_choice_leads_the_guesses_wherever_kura_ranked_it(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    [found] = client.get("/review", params={"file": bebop[0]}).json()
+    kept = found["guesses"][0]  # what the scan matched it to
+    other = {**kept, "anilistId": 6, "title": "Trigun", "confidence": 97}
+    with conn:  # the owner chose the second of Kura's guesses
+        conn.execute(
+            "UPDATE files SET guesses = ?, confidence = 100, pinned = 1 WHERE id = ?",
+            (json.dumps([other, kept]), bebop[0]),
+        )
+
+    [again] = client.get("/review", params={"file": bebop[0]}).json()
+
+    assert [guess["anilistId"] for guess in again["guesses"]] == [1, 6]
+    now = again["guesses"][0]
+    assert (now["confidence"], now["reasons"]) == (100, ["Your choice"])
+    assert (now["title"], now["episodes"], now["cover"]) == (  # the rest as Kura kept it
+        kept["title"],
+        kept["episodes"],
+        kept["cover"],
+    )
+
+
+def test_a_match_of_kuras_own_keeps_its_place_among_the_guesses(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    [found] = client.get("/review", params={"file": bebop[0]}).json()
+    kept = found["guesses"][0]
+    other = {**kept, "anilistId": 6, "title": "Trigun", "confidence": 97}
+    with conn:  # matched to the second of its guesses, as its episodes' own titles can make it
+        conn.execute(
+            "UPDATE files SET guesses = ? WHERE id = ?", (json.dumps([other, kept]), bebop[0])
+        )
+
+    [again] = client.get("/review", params={"file": bebop[0]}).json()
+
+    assert [guess["anilistId"] for guess in again["guesses"]] == [6, 1]
+    assert again["guesses"][1] == kept
+    assert again["matched"]["anilistId"] == 1
+
+
+def test_a_video_the_library_no_longer_holds_isnt_asked_about(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    with conn:
+        conn.execute("UPDATE files SET gone_at = '2026-01-01' WHERE id = ?", (bebop[0],))
+
+    assert client.get("/review", params={"file": bebop[0]}).json() == []
+    assert client.get("/review", params={"file": 999}).json() == []
+
+
+def test_a_matched_video_can_be_set_aside_as_not_anime(
+    client: TestClient, bebop: list[int], conn: sqlite3.Connection
+):
+    [title] = [row[0] for row in conn.execute("SELECT id FROM titles")]
+
+    assert client.post(f"/review/{bebop[2]}/ignore").status_code == 204
+
+    row = conn.execute(
+        "SELECT title_id, season, episode, matched, pinned FROM files WHERE id = ?", (bebop[2],)
+    ).fetchone()
+    assert tuple(row) == (None, None, None, "ignored", 1)
+    assert [each["id"] for each in client.get("/review/ignored").json()] == [bebop[2]]
+    assert len(client.get(f"/titles/{title}").json()["videos"]) == 2
+    [found] = client.get("/review", params={"file": bebop[2]}).json()
+    assert found["matched"] is None
+
+
+def test_a_video_matched_to_a_film_only_tmdb_knows_says_so(client: TestClient, turtle: int):
+    chosen = client.post(
+        f"/review/{turtle}", json={"tmdbType": "movie", "tmdbId": 337703, "kind": "movie"}
+    ).json()
+
+    [found] = client.get("/review", params={"file": turtle}).json()
+
+    assert found["matched"] == {
+        "titleId": chosen["titleId"],
+        "name": "The Red Turtle",
+        "files": 1,
+        "anilistId": None,
+        "tmdbType": "movie",
+        "tmdbId": 337703,
+    }
+    now = found["guesses"][0]
+    assert (now["anilistId"], now["tmdbType"], now["tmdbId"]) == (None, "movie", 337703)
+    assert (now["title"], now["cover"]) == ("The Red Turtle", "/poster-movie-337703.jpg")
+
+
+def test_a_video_kept_where_it_is_stays_there_for_good(
+    client: TestClient, bebop: list[int], paths: DataPaths, conn: sqlite3.Connection
+):
+    [title] = [row[0] for row in conn.execute("SELECT id FROM titles")]
+    with conn:  # a special its name doesn't tell of, due to be looked up again
+        conn.execute(
+            """UPDATE files SET season = 0, episode = 7, confidence = 80, identified_at = NULL
+               WHERE id = ?""",
+            (bebop[1],),
+        )
+
+    answer = client.post(f"/review/{bebop[1]}/keep")
+
+    assert answer.status_code == 204
+    identify(paths, conn, internet())  # a rescan
+    row = conn.execute(
+        "SELECT title_id, season, episode, matched, confidence, pinned FROM files WHERE id = ?",
+        (bebop[1],),
+    ).fetchone()
+    assert tuple(row) == (title, 0, 7, "sure", 100, 1)
+
+
+def test_a_video_without_a_match_has_none_to_keep(
+    client: TestClient, waiting: FakeWeb, conn: sqlite3.Connection
+):
+    [first, *_] = client.get("/review").json()
+
+    answers = [client.post(f"/review/{file_id}/keep") for file_id in (first["id"], 999)]
+
+    assert [answer.status_code for answer in answers] == [404, 404]
+    assert answers[0].json()["detail"] == "That video has no match to keep."
+    assert conn.execute("SELECT COUNT(*) FROM files WHERE pinned = 1").fetchone()[0] == 0

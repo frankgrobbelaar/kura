@@ -1,18 +1,31 @@
 """The files waiting for the owner to say which anime they are, with everything that helps decide:
 the file's facts, Kura's best guesses, and the other files beside it that look the same, so one
 choice can settle them all. A title's files can be asked about again too, to change its match,
-and the files the owner said aren't anime are listed, to take that back.
+or one video alone, to change only its own; and the files the owner said aren't anime are listed,
+to take that back.
 """
 
 import json
 import sqlite3
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PureWindowsPath
 from typing import cast
 
+from kura.core.catalog import TmdbRef
 from kura.core.media import media_from_ffprobe
 from kura.core.names import Kind, ParsedName, parse_name, pieces_of_one
+
+
+@dataclass(frozen=True)
+class Matched:
+    """What a video is matched to now: its title, and what that is on AniList or TMDB."""
+
+    title_id: int
+    name: str
+    files: int  # the videos the title holds, this one among them
+    anilist_id: int | None  # the AniList entry the video is matched to
+    tmdb: TmdbRef | None  # or the show or film only TMDB knows
 
 
 @dataclass(frozen=True)
@@ -28,6 +41,7 @@ class Waiting:
     parsed: ParsedName
     guesses: tuple[Mapping[str, object], ...]  # as kura/identify.py saved them
     alike: tuple[int, ...]  # other waiting files beside it from the same release
+    matched: Matched | None = None  # where it is now, for a video whose match is changed alone
 
 
 def waiting(conn: sqlite3.Connection) -> list[Waiting]:
@@ -84,6 +98,81 @@ def of_title(conn: sqlite3.Connection, title_id: int) -> list[Waiting]:
         return []
     first, *others = rows
     return [_waiting(first, _named(first), tuple(other["id"] for other in others))]
+
+
+def of_file(conn: sqlite3.Connection, file_id: int) -> list[Waiting]:
+    """One video as a choice of its own, to change what it alone is matched to: with the guesses
+    Kura had for it, what it's matched to now among them, first when it's the owner's own choice
+    or a match Kura kept no guess for. Empty when the library doesn't hold the video."""
+    row = conn.execute(
+        """SELECT f.id, f.path, f.size, f.duration, f.height, f.codec, f.probe, f.guesses,
+                  f.anilist_id, f.confidence, f.pinned, f.title_id, t.name, t.kind, t.year,
+                  t.tmdb_type, t.tmdb_id, COALESCE(t.poster_choice, t.poster) AS poster, t.minutes,
+                  (SELECT COUNT(*) FROM files AS o
+                   WHERE o.title_id = f.title_id AND o.gone_at IS NULL) AS held
+           FROM files AS f LEFT JOIN titles AS t ON t.id = f.title_id
+           WHERE f.id = ? AND f.gone_at IS NULL""",
+        (file_id,),
+    ).fetchone()
+    if row is None:
+        return []
+    found = _waiting(row, _named(row), ())
+    if row["title_id"] is None:
+        return [found]
+    entry: int | None = row["anilist_id"]
+    tmdb: TmdbRef | None = None
+    if entry is None and row["tmdb_type"] is not None and row["tmdb_id"] is not None:
+        tmdb = (row["tmdb_type"], row["tmdb_id"])
+    matched = Matched(row["title_id"], row["name"], row["held"], entry, tmdb)
+    guesses = found.guesses
+    if entry is not None or tmdb is not None:
+        guesses = _with_now(row, guesses, entry, tmdb)
+    return [replace(found, guesses=guesses, matched=matched)]
+
+
+def _with_now(
+    row: sqlite3.Row,
+    guesses: tuple[Mapping[str, object], ...],
+    entry: int | None,
+    tmdb: TmdbRef | None,
+) -> tuple[Mapping[str, object], ...]:
+    """The guesses with what the video is matched to now among them: where Kura ranked it while
+    the match is Kura's own; first, and saying so, once it's the owner's choice; and first when
+    Kura kept no guess for it."""
+    kept = next((guess for guess in guesses if _is(guess, entry, tmdb)), None)
+    if kept is not None and not row["pinned"]:
+        return guesses
+    now = _now(row, entry, tmdb)
+    if kept is not None:  # the owner chose one of the guesses: what Kura kept of it, as theirs
+        now = {**kept, "confidence": now["confidence"], "reasons": now["reasons"]}
+    return (now, *(guess for guess in guesses if guess is not kept))
+
+
+def _is(guess: Mapping[str, object], entry: int | None, tmdb: TmdbRef | None) -> bool:
+    """Whether a saved guess is this AniList entry, or this show or film only TMDB knows."""
+    if entry is not None:
+        return guess.get("anilistId") == entry
+    return guess.get("anilistId") is None and (guess.get("tmdbType"), guess.get("tmdbId")) == tmdb
+
+
+def _now(row: sqlite3.Row, entry: int | None, tmdb: TmdbRef | None) -> dict[str, object]:
+    """What a video is matched to now as a guess (as kura/identify.py saves one), from what Kura
+    keeps of its title, the poster the owner chose for it too: the owner's own choice, or a match
+    that isn't among the guesses kept."""
+    media, number = tmdb or (None, None)
+    return {
+        "anilistId": entry,
+        "tmdbType": media,
+        "tmdbId": number,
+        "title": row["name"],
+        "kind": row["kind"],
+        "year": row["year"],
+        "episodes": None,
+        "minutes": row["minutes"],
+        "cover": row["poster"],
+        "confidence": 100 if row["confidence"] is None else row["confidence"],
+        "reasons": ["Your choice"] if row["pinned"] else [],
+    }
 
 
 def _named(row: sqlite3.Row) -> ParsedName:

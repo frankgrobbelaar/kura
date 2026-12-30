@@ -31,7 +31,8 @@ Continue watching and Coming up on Home, the overnight health check, ticks on a 
 the library at a glance and a poster of the owner's choosing. Kura 0.1.0, the first release,
 went out on 2026-10-12, and 1.0.0, the first meant for everyday use, on 2026-10-18;
 CHANGELOG.md has every release since. Since 1.0, details open as a card with a picture from the
-episode (What's next, 14). Everything in [What's next](#whats-next) is built.
+episode (What's next, 14), and one video's match is changed from its menu (15). Everything in
+[What's next](#whats-next) is built but the match screen's own list (16).
 
 ## Ground rules
 
@@ -202,6 +203,19 @@ Everything decided so far. Don't ask again; change only with the owner.
   address without a scheme, a link without a name is called by its site, and only http and https
   addresses are kept and opened (the shell's `open_link`), 20 a title at most. They're in the
   export (`links.csv`).
+- **Change match, a video at a time** (the owner, 2026-12-29: "it would be great if we could
+  identify the files correctly at any stage from the kebab menu if its wrong like this"; of
+  boards 3.4 to 3.6, 2026-12-30: "It looks good"): "Change match…" is in a video's menu on a
+  title's page (its row and its details card) and on Tidy up (a change that is the video's
+  own, and a copy), not in the queue or Home's lists. It opens "Which anime is this?" for
+  that one video (`/match?file=`): the guesses Kura had for it, the anime it's matched to now
+  marked "Matched now" (first when it's the owner's own choice, or a match Kura kept no guess
+  for), the search, and what it is. Another anime chosen, only that video moves, placed by
+  its own name as a waiting file is (the owner gives the episode when the name can't), and
+  pinned; the match it has confirmed, it stays exactly where it is, pinned, nothing read
+  again; "Not anime, ignore it" sets it aside. The page the owner came from says where it
+  went ("… is now …", "Open it"; "See it" for one set aside), and a title's only video
+  changed from that title's page opens its new title.
 - **AI and tools** in Settings (the owner, 2026-12-09: "add all the AI models in a new section,
   so we can see all that has been downloaded and not downloaded", "explaining nicely what they
   are used for", "add the official links as well"): everything Kura uses, AI models then tools,
@@ -436,7 +450,7 @@ Everything decided so far. Don't ask again; change only with the owner.
   when it does (the default), or always one: "Same as Windows", "Light" or "Dark" in Settings ›
   General. The shell keeps the choice and makes the window in it, so the page is right from its
   first frame.
-- Canvases: [Kura Workflows](https://claude.ai/artifact/XgGkfpW6doBUPcnrPqrbxb) (13 boards, the source
+- Canvases: [Kura Workflows](https://claude.ai/artifact/XgGkfpW6doBUPcnrPqrbxb) (17 boards, the source
   of truth for screens), the [options record](https://claude.ai/artifact/NWe6abnPRYCn6BGTVK25za),
   [Kura Light Mode Options](https://claude.ai/artifact/7Bdz7CoKjBbV8JrSLXfu4y) (Paper's Home
   and queue, the same in Cinema's dark beside them, and the two lights not chosen),
@@ -648,6 +662,13 @@ Everything decided so far. Don't ask again; change only with the owner.
     [Kura Detail Options](https://claude.ai/artifact/6rp1m1fFNX5SmEKhDhgt7F) canvas (Decisions ›
     Details as a card): a video's or an episode's, a title a franchise lacks, choosing a poster
     and the videos that didn't play, with TMDB's pictures from episodes kept on their rows: done.
+15. One video's match changed from its menu (2026-12-30), boards 3.4 to 3.6 of the Kura
+    Workflows canvas (Decisions › Change match, a video at a time): "Change match…" on a
+    title's videos, a video's card and Tidy up's changes and copies, "Which anime is this?"
+    for the one video with "Matched now", and the note saying where it went: done.
+16. The match screen's own list (board 3.3, the owner's "Yes" on 2026-12-29): on "Which anime
+    is this?", the show's episodes or specials to pick from, the missing ones first, several
+    ticked for a file that holds more than one, or one part of one: to build.
 
 Licences, all settled (the owner, 2026-10-14). ffmpeg: Kura doesn't ship it; the first run
 downloads an LGPL build (LGPL-3.0-or-later: BtbN builds with version 3) from the source

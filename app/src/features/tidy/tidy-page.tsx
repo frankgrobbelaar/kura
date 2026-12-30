@@ -1,10 +1,16 @@
 import { ArrowRight, Check } from "lucide-react";
 import { RadioGroup } from "radix-ui";
 import { Fragment, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { EmptyState, ShelfIllustration } from "@/components/empty-state";
 import { EngineProblem } from "@/components/engine-problem";
-import { FileMenuItems, FileNote, useFileActions } from "@/components/file-actions";
+import {
+  ChangeMatchItem,
+  FileMenuItems,
+  FileNote,
+  useFileActions,
+} from "@/components/file-actions";
+import { type Rematched, RematchedNote } from "@/components/rematched";
 import { NoMatches, SearchField, useAddressSearch } from "@/components/search-field";
 import { Loading, PanelSkeleton, TilesSkeleton } from "@/components/skeleton";
 import { Stayed } from "@/components/stayed";
@@ -34,6 +40,8 @@ const SHOWN = 5; // changes listed per title before "Show more"
  * applies it. Nothing changes until then, and History can undo it all. */
 export function TidyPage() {
   const navigate = useNavigate();
+  // A video whose match the owner just changed from here: where it went.
+  const rematched = (useLocation().state as { rematched?: Rematched } | null)?.rematched;
   const [keep, setKeep] = useState<string[]>([]);
   const proposal = useTidy(keep);
   const ignored = useIgnored().data?.length ?? 0;
@@ -124,6 +132,7 @@ export function TidyPage() {
           )
         }
       />
+      {rematched && <RematchedNote rematched={rematched} />}
       {done && (
         <Done
           result={done}
@@ -476,6 +485,10 @@ function ChangeRow(props: {
         <span className="-my-1.5">
           <RowMenu label={`More for ${name}`}>
             <FileMenuItems path={change.source} actions={files} />
+            {/* Its match is the video's: subtitles follow theirs. */}
+            {change.video === change.source && (
+              <ChangeMatchItem fileId={change.fileId} from="tidy" />
+            )}
           </RowMenu>
         </span>
       </span>
@@ -733,6 +746,7 @@ function CopyCard(props: {
         <span className="-mr-2">
           <RowMenu label={`More for ${name}`}>
             <FileMenuItems path={copy.path} actions={files} />
+            {copy.id !== null && <ChangeMatchItem fileId={copy.id} from="tidy" />}
           </RowMenu>
         </span>
       </span>

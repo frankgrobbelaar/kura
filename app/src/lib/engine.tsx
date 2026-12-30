@@ -1237,14 +1237,31 @@ export interface WaitingFile {
   guesses: Guess[];
   /** Other waiting files beside it from the same release. */
   alike: number[];
+  /** Where it is now, when one video's match is changed alone (`useReview`'s `file`). */
+  matched: Matched | null;
+}
+
+/** What a video is matched to now. */
+export interface Matched {
+  titleId: number;
+  name: string;
+  /** The videos its title holds, this one among them. */
+  files: number;
+  /** The AniList entry it's matched to; or `tmdbType` and `tmdbId`, for what only TMDB knows. */
+  anilistId: number | null;
+  tmdbType: "tv" | "movie" | null;
+  tmdbId: number | null;
 }
 
 /**
  * The files waiting for a match; with `title`, that title's files as one, to change its match (its
- * first file, with the others alike).
+ * first file, with the others alike); with `file`, that one video alone, to change only its own
+ * (with what it's `matched` to now; none when the library doesn't hold it).
  */
-export const useReview = (title: number | null = null) =>
-  useEngineQuery<WaitingFile[]>(title === null ? "/review" : `/review?title=${title}`);
+export const useReview = (title: number | null = null, file: number | null = null) =>
+  useEngineQuery<WaitingFile[]>(
+    file !== null ? `/review?file=${file}` : title === null ? "/review" : `/review?title=${title}`,
+  );
 /**
  * AniList's entries for `text`, scored against one file as what the owner says it is (`kind`), and
  * the show or film TMDB finds by it that AniList doesn't list; asked only for two letters or more.
@@ -1258,11 +1275,12 @@ export const useMatchSearch = (fileId: number, text: string, kind: Choice["kind"
     true,
   );
 /** What the owner's choice did: files placed, files that didn't fit it and wait now, and where
- * the file went. */
+ * the file went, by that title's name too. */
 export interface Chosen {
   placed: number;
   waiting: number;
   titleId: number | null;
+  title: string | null;
 }
 
 /** What the owner chose for a file waiting for a match: the body `useChooseMatch` sends. */
@@ -1290,18 +1308,16 @@ export interface Choice {
  * `tmdbType` and `tmdbId` instead of `anilistId` for a show or film only TMDB knows, or with
  * `title` instead of `also`, a whole title's new match (each file keeps its kind).
  */
-export const useChooseMatch = () =>
-  useEngineAction<Chosen>([
-    "/review",
-    "/titles",
-    "/franchises",
-    "/coming",
-    "/scan",
-    "/library",
-    "/tidy",
-  ]);
-/** Not anime: `ignore.mutate({ path: "/review/7/ignore" })`. */
-export const useIgnoreFile = () => useEngineAction<void>(["/review", "/scan", "/tidy"]);
+/** What shows which anime a video is: all of it catches up once a match changes. */
+const MATCHES = ["/review", "/titles", "/franchises", "/coming", "/scan", "/library", "/tidy"];
+
+export const useChooseMatch = () => useEngineAction<Chosen>(MATCHES);
+/** Its match is right as it is: `keep.mutate({ path: "/review/7/keep" })`. The video stays where
+ * it is, and no rescan undoes it. */
+export const useKeepMatch = () => useEngineAction<void>(["/review"]);
+/** Not anime: `ignore.mutate({ path: "/review/7/ignore" })`. A video that had a match leaves its
+ * title. */
+export const useIgnoreFile = () => useEngineAction<void>(MATCHES);
 
 /** A file the owner said isn't anime: left where it is, out of the library. */
 export interface IgnoredFile {
@@ -1462,6 +1478,8 @@ export interface ProposedChange {
   } | null;
   /** The video the change is of: itself, or the one subtitles go with. */
   video: string;
+  /** That video in Kura's records: to change its match. */
+  fileId: number;
 }
 
 /** What decides between two copies of one episode. */
@@ -1476,6 +1494,8 @@ export interface CopyFacts {
   plays: boolean;
   /** Its subtitles' languages, in it and in the files beside it ("ger", "en"; "" unsaid). */
   subtitleLanguages: string[];
+  /** The file in Kura's records, to change its match; null for one Kura doesn't know. */
+  id: number | null;
 }
 
 /** English the copy set aside has in it that the one kept hasn't, which Kura can add. */

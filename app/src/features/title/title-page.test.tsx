@@ -1208,6 +1208,58 @@ describe("TitlePage", () => {
     expect(JSON.parse(String(init.body))).toEqual({ files: [1], watched: true });
   });
 
+  it("leads to changing one video's match from its menu", async () => {
+    renderTitle(DBZ);
+
+    await fromMenu("More for S01E01", "Change match…");
+
+    expect(await screen.findByText("Match ?file=1")).toBeInTheDocument();
+  });
+
+  it("leads to changing a video's match from its details too", async () => {
+    renderTitle(DBZ, undefined, null, { "/files/1": DETAILS });
+
+    (await screen.findByTitle(DETAILS.path)).click();
+    const card = await screen.findByRole("dialog", { name: "S01E01 · The Arrival" });
+    fireEvent.keyDown(within(card).getByRole("button", { name: "More for S01E01" }), {
+      key: "Enter",
+    });
+    (await screen.findByRole("menuitem", { name: "Change match…" })).click();
+
+    expect(await screen.findByText("Match ?file=1")).toBeInTheDocument();
+  });
+
+  it("says where a video went once its match was changed, and opens that title", async () => {
+    const moved = { name: "Dragon Ball - 001.mkv", to: { id: 8, name: "Dragon Ball" } };
+    renderTitle(
+      DBZ,
+      undefined,
+      { rematched: moved },
+      {
+        "/titles/8": { ...DBZ, id: 8, name: "Dragon Ball" },
+      },
+    );
+
+    const note = await screen.findByRole("status", { name: "Match changed" });
+    expect(note).toHaveTextContent("Dragon Ball - 001.mkv is now Dragon Ball.");
+    within(note).getByRole("button", { name: "Open it" }).click();
+
+    expect(
+      await screen.findByRole("heading", { name: "Dragon Ball", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Match changed" })).not.toBeInTheDocument();
+  });
+
+  it("says when a video was set aside as not anime, and leads to where it's listed", async () => {
+    renderTitle(DBZ, undefined, { rematched: { name: "Dragon Ball - 001.mkv", to: null } });
+
+    const note = await screen.findByRole("status", { name: "Match changed" });
+    expect(note).toHaveTextContent("Dragon Ball - 001.mkv is set aside as not anime.");
+    within(note).getByRole("button", { name: "See it" }).click();
+
+    expect(await screen.findByText("Match")).toBeInTheDocument();
+  });
+
   it("tells of a video in full, keeping what happens in it hidden till asked", async () => {
     renderTitle(DBZ, undefined, null, { "/files/1": DETAILS });
 

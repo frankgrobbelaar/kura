@@ -8,6 +8,15 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+### Added
+- Change one video's match at any time: "Change match…" is in every video's menu on a
+  title's page, in its details, and on Tidy up's changes and copies. "Which anime is this?"
+  then asks about that video alone, with Kura's guesses and the anime it's matched to now
+  marked "Matched now". Pick the right one, or search for it, and only that video moves, to
+  the episode its own name gives; the page you came from says where it went, with "Open it".
+  Confirm the match it has and it stays where it is for good: no rescan changes it. "Not
+  anime, ignore it" sets it aside.
+
 ## 1.10.1 - 2026-12-30
 
 ### Fixed

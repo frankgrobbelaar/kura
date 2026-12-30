@@ -191,7 +191,12 @@ not anime, pinned too; the files set aside are listed, and one taken back waits 
 afresh at the next scan (`Identifier.unignore`). Offline, identification waits for the next scan and
 the scan says so. A title's match can be changed for all its files at once (`Identifier.rematch`),
 chosen for its first episode: files of that kind take the owner's choice, the others keep theirs (a
-series' specials stay specials), and any that doesn't fit the new anime waits for the owner. Last,
+series' specials stay specials), and any that doesn't fit the new anime waits for the owner. One
+video's match can be changed alone as well (`review.of_file`, `GET /review?file=`): it's asked
+about as a waiting file is, with what it's matched to now among its guesses, and the owner's
+choice places it by its own name (`Identifier.choose`), pinned, while the title's other videos
+stay; a match the owner says is right is pinned where it is, nothing of it read again
+(`Identifier.keep`). Last,
 the scan checks the library: each series with a folder of its own gets its `Kura - Gap analysis.md`
 (`kura/reports.py`), rewritten only when its news changes. The missing episodes are the ones TMDB
 lists as aired that no file holds (`kura/core/gaps.py`), or without a TMDB key the ones AniList
