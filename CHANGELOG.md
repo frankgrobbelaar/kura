@@ -8,6 +8,8 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+## 1.13.0 - 2026-12-30
+
 ### Changed
 - OVAs and specials have folders of their own. Tidy up files an OVA or a special that's one
   video under `OVAs\` or `Specials\`, beside `Movies\` and named as a film is, so it's never
