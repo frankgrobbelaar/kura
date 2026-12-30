@@ -92,11 +92,12 @@ function tagOf(amount: Amount): { text: string; state: "missing" | "ready" | nul
   return null;
 }
 
-/** "TV series · 1989 · 291 episodes", "Movie · 2001", "OVA · 1992 · 2 files". */
+/** "TV series · 1989 · 291 episodes"; "Movie · 2001", and "Special · 2000" for one that's one
+ * video as a film is; "OVA · 1992 · 2 files" where Kura has no list of its episodes. */
 function titleFacts(title: TitleSummary): string {
   const parts = [kindWord(title.kind)];
   if (title.year) parts.push(String(title.year));
-  if (title.kind !== "movie") {
+  if (!title.film) {
     parts.push(title.aired > 0 ? `${title.aired} episodes` : files(title.files));
   }
   return parts.join(" · ");

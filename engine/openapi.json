@@ -4725,6 +4725,10 @@
           "kind": {
             "$ref": "#/components/schemas/TitleKind"
           },
+          "film": {
+            "type": "boolean",
+            "title": "Film"
+          },
           "hasPoster": {
             "type": "boolean",
             "title": "Hasposter"
@@ -4753,6 +4757,7 @@
           "titleId",
           "title",
           "kind",
+          "film",
           "hasPoster",
           "playedAt",
           "upNext",
@@ -9718,6 +9723,10 @@
           "kind": {
             "$ref": "#/components/schemas/TitleKind"
           },
+          "film": {
+            "type": "boolean",
+            "title": "Film"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -9866,6 +9875,7 @@
         "required": [
           "id",
           "kind",
+          "film",
           "name",
           "year",
           "released",
@@ -10204,6 +10214,10 @@
           "kind": {
             "$ref": "#/components/schemas/TitleKind"
           },
+          "film": {
+            "type": "boolean",
+            "title": "Film"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -10278,6 +10292,7 @@
         "required": [
           "id",
           "kind",
+          "film",
           "name",
           "year",
           "released",

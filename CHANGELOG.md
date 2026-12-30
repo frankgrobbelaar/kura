@@ -8,6 +8,21 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+### Changed
+- OVAs and specials have folders of their own. Tidy up files an OVA or a special that's one
+  video under `OVAs\` or `Specials\`, beside `Movies\` and named as a film is, so it's never
+  among the films. One that comes in episodes is filed as any show is, under `TV\`, and a show's
+  own specials stay in its Season 00: each folder holds shows or single videos, never both, the
+  way media server apps read a library. For the ones filed under `Movies\` already, Tidy up
+  proposes the moves; nothing moves until you apply them.
+
+### Fixed
+- An OVA or a special that's one video was called a movie whenever TMDB keeps it among its
+  films: it sat with the films in the Library, and Tidy up filed it under `Movies\`. It's called
+  what it is now, with the OVAs or the specials, and its page still reads as a one-video title's
+  does. The ones found before are put right as Kura updates, or a little later, once Kura has
+  looked each up on AniList again.
+
 ## 1.12.0 - 2026-12-30
 
 ### Added

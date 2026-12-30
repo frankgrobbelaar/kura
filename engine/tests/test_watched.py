@@ -228,3 +228,25 @@ def test_the_api_keeps_positions_marks_and_lists(client: TestClient, shelf: None
     assert client.delete("/continue/1").status_code == 204
     assert client.get("/continue").json() == []
     assert client.put("/files/2/position", json={"position": -1}).status_code == 422
+
+
+def test_continue_watching_says_whether_a_title_is_one_video(
+    client: TestClient, conn: sqlite3.Connection, shelf: None
+):
+    # A special TMDB keeps among its films is one video, as a film is.
+    with conn:
+        conn.execute(
+            """INSERT INTO titles (id, kind, name, tmdb_type, tmdb_id)
+               VALUES (3, 'special', 'Harbour Lights', 'movie', 77)"""
+        )
+        conn.execute("UPDATE files SET title_id = 3 WHERE id = 3")
+    for file_id in (1, 3, 4):
+        client.put(f"/files/{file_id}/position", json={"position": 600, "duration": 1440})
+
+    going = {each["title"]: (each["kind"], each["film"]) for each in client.get("/continue").json()}
+
+    assert going == {
+        "Starfall": ("series", False),
+        "Lanterns": ("movie", True),
+        "Harbour Lights": ("special", True),
+    }

@@ -4,6 +4,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import PureWindowsPath
 
+from kura.core.catalog import TitleKind
 from kura.core.copies import Copy
 from kura.core.media import Audio, MediaInfo, Subtitle, Video
 from kura.core.pieces import Story
@@ -317,6 +318,36 @@ def test_each_file_goes_under_its_own_library_folder():
         r"F:\More anime\TV\Cowboy Bebop (1998)\Season 01"
         r"\Cowboy Bebop (1998) - S01E01 - Asteroid Blues.mkv",
     ]
+
+
+def test_an_ova_and_a_special_that_are_one_video_go_among_their_own_kind_not_the_films():
+    special = MovieOf("Pokémon: Mewtwo Returns", 2000, kind=TitleKind.SPECIAL)
+    ova = MovieOf("Pikachu's Winter Vacation", 1999, kind=TitleKind.OVA)
+    files = [
+        placed(
+            r"Movies\Pokémon - Mewtwo Returns (2000)\Pokémon - Mewtwo Returns (2000).mkv", special
+        ),
+        placed(
+            r"Movies\Pikachu's Winter Vacation (1999)\Pikachu's Winter Vacation (1999).mkv", ova
+        ),
+        placed(
+            r"Movies\Cowboy Bebop - The Movie (2001)\Cowboy Bebop - The Movie (2001).mkv",
+            BEBOP_MOVIE,
+        ),
+    ]
+
+    changes = plan_tidy(files, LIBRARY, day=DAY).changes
+
+    assert [(c.kind, str(c.target.relative_to(LIBRARY))) for c in changes] == [
+        (
+            ChangeKind.MOVE,
+            r"OVAs\Pikachu's Winter Vacation (1999)\Pikachu's Winter Vacation (1999).mkv",
+        ),
+        (
+            ChangeKind.MOVE,
+            r"Specials\Pokémon - Mewtwo Returns (2000)\Pokémon - Mewtwo Returns (2000).mkv",
+        ),
+    ]  # the film is where it belongs already
 
 
 def test_a_file_holding_more_episodes_isnt_a_copy_of_one_holding_fewer():

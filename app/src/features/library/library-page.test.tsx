@@ -30,6 +30,7 @@ const FOLDER = {
 const DBZ: TitleSummary = {
   id: 1,
   kind: "series",
+  film: false,
   name: "Dragon Ball Z",
   year: 1989,
   released: "1989-04-26",
@@ -58,6 +59,7 @@ const MOVIE: TitleSummary = {
   ...DBZ,
   id: 3,
   kind: "movie",
+  film: true,
   name: "Cowboy Bebop: The Movie",
   year: 2001,
   released: "2001-09-01",
@@ -235,6 +237,27 @@ describe("LibraryPage", () => {
       "Series 1",
       "Movies 1",
     ]);
+  });
+
+  it("keeps an OVA and a special that are one video among their own kind, not the films", async () => {
+    // TMDB keeps each among its films, with no episodes: the card says what it is and its year,
+    // as a film's does.
+    const ova: TitleSummary = { ...MOVIE, id: 5, kind: "ova", name: "Lantern Tales", year: 1999 };
+    const special: TitleSummary = { ...MOVIE, id: 6, kind: "special", name: "Harbour Lights" };
+    engineWith({
+      "/franchises": [franchiseOf([special]), franchiseOf([MOVIE]), franchiseOf([ova])],
+    });
+    renderLibrary();
+
+    const headings = await screen.findAllByRole("heading", { level: 3 });
+
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Movies 1",
+      "OVAs 1",
+      "Specials 1",
+    ]);
+    expect(screen.getByText("OVA · 1999")).toBeInTheDocument();
+    expect(screen.getByText("Special · 2001")).toBeInTheDocument();
   });
 
   it("finds a franchise by its name or any of its titles', and says when nothing is", async () => {

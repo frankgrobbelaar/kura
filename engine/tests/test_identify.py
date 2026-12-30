@@ -30,7 +30,14 @@ from kura.tmdb import API as TMDB
 from kura.web import Reply, WebError
 from tests.fake_ffprobe import REPORT
 from tests.fake_web import Asked, FakeWeb, reply
-from tests.services import DBZ_DETAILS, SAVED, internet, tmdb_show
+from tests.services import (
+    DBZ_DETAILS,
+    MEWTWO_RETURNS,
+    SAVED,
+    internet,
+    special_as_a_film,
+    tmdb_show,
+)
 from tests.shelf import NOW, identify, library
 from tests.tmdb_data import tv_details
 
@@ -1124,3 +1131,25 @@ def test_two_files_claiming_one_episode_with_different_numbers_wait_for_the_owne
     identify(paths, conn, internet())
 
     assert {row[0] for row in conn.execute("SELECT matched FROM files")} == {"unsure"}
+
+
+def test_a_special_tmdb_keeps_among_its_films_is_still_a_special(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, ["Downloads/Pokemon - Mewtwo Returns (2000).mkv"], minutes=63)
+
+    identify(paths, conn, special_as_a_film())
+
+    # One video, as a film is, and called what AniList calls it.
+    assert placed(conn) == {
+        "Pokemon - Mewtwo Returns (2000).mkv": (
+            "sure",
+            "Pokémon: Mewtwo Returns",
+            "special",
+            None,
+            None,
+        )
+    }
+    found = conn.execute("SELECT tmdb_type, tmdb_id, anilist_id FROM titles").fetchall()
+    assert [tuple(row) for row in found] == [("movie", MEWTWO_RETURNS[0], 1709)]

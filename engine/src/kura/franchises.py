@@ -26,7 +26,7 @@ from kura.core.franchise import (
     story_neighbours,
     taking_turns,
 )
-from kura.identify import write_links
+from kura.identify import kind_for, write_links
 from kura.web import WebError
 
 EACH_LOOK = 3  # entries asked about at each look-around: about 12 a minute, of AniList's 30
@@ -99,7 +99,9 @@ def next_to_ask(conn: sqlite3.Connection, now: datetime, count: int) -> list[int
 
 def save(conn: sqlite3.Connection, number: int, entry: Anime | None, now: datetime) -> None:
     """Keeps what AniList says of an entry and how it ties to others, or that AniList no longer
-    has it (None). An entry gone keeps the links it had: they still tie the library's titles."""
+    has it (None). An entry gone keeps the links it had: they still tie the library's titles.
+    The film it was found as is called what AniList calls it now, an OVA or a special among
+    them: one found before Kura told them from movies is put right here."""
     if entry is not None and entry.id != number:
         entry = None  # AniList answered about another: as good as gone
     with conn:
@@ -129,6 +131,10 @@ def save(conn: sqlite3.Connection, number: int, entry: Anime | None, now: dateti
         )
         if entry is not None:
             write_links(conn, entry)
+            conn.execute(
+                "UPDATE titles SET kind = ? WHERE anilist_id = ? AND tmdb_type = 'movie'",
+                (kind_for(entry, "movie").value, entry.id),
+            )
 
 
 def rest(conn: sqlite3.Connection, franchise: titles.Franchise) -> Rest:

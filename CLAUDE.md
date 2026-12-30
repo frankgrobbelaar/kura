@@ -257,6 +257,21 @@ Everything decided so far. Don't ask again; change only with the owner.
   `Movies\Title (Year)\Title (Year).mkv`, never release groups, resolutions or codecs. Folders a
   tidy-up leaves empty are removed (and come back on undo), and subtitle files beside a video move
   and rename with it.
+- **OVAs and specials have folders of their own** (the owner, 2026-12-30: "All the pokemon
+  specials or OVAs are now found correctly, but they are moved under movies. We should have
+  folders for specials and OVAs so that they do not get grouped under movies"): an OVA or a
+  special that's one video (TMDB keeps it as a film) is filed under its kind's folder, beside
+  `Movies\` and named as a film is: `OVAs\Title (Year)\Title (Year).mkv`,
+  `Specials\Title (Year)\Title (Year).mkv`. One that comes in episodes is filed as any show is,
+  under `TV\` (Claude's reading, told to the owner: each folder then holds shows or single
+  videos, never both, as a media server app reads a library, and only what was under `Movies\`
+  moves). A show's own specials stay in its `Season 00`. An OVA or a special AniList lists apart
+  is called so however TMDB keeps it: it was a "Movie", with the films in the Library, whenever
+  TMDB had it among its films. AniList's word decides (`kind_for` in `kura/identify.py`); what a
+  title is and whether it's one video are two things (`titles.is_film`, the API's `film`), so
+  its page reads as a film's where it's one video ("Released", "Its file"). Titles found before
+  are put right by migration 35 and as AniList is next asked about each; Tidy up proposes the
+  moves, applied only when the owner says, as ever.
 - Only the page scrolls (the owner, 2026-10-11): the nav rail and the page's top (its title, or
   its breadcrumb) stay where they are, and so does a page's own section list beside it. A list
   that can run long inside a panel, as the queue's failed files, keeps to a height and scrolls in

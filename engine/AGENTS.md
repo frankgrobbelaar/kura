@@ -38,6 +38,12 @@ Start with [../AGENTS.md](../AGENTS.md) and [../CLAUDE.md](../CLAUDE.md).
 - Pyright strict passes without ignores. Data inside the engine is frozen dataclasses; Pydantic
   models live only at the API edge.
 - Errors carry a sentence a person can act on, and say what Kura already did.
+- What a title is and whether it's one video are two things. Its kind (series, movie, OVA or
+  special) is AniList's word, and says which of the library's folders a title that's one video
+  is filed under (`kura/core/naming.py`: what comes in episodes goes under `TV`);
+  `titles.is_film` says whether it's one video with no episodes, as a film is and as an OVA or
+  a special TMDB keeps among its films is. Ask the one that fits, never `kind == "movie"` for
+  both.
 - Long jobs (scans, conversions) report their stage, percentage and time left, can pause, and pick
   up where they stopped after a restart or a crash.
 - Kura runs on other people's PCs too: work on the graphics card uses what this PC has, never one

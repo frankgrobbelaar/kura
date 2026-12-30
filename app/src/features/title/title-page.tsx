@@ -277,7 +277,7 @@ function Header({ title, onAsk }: { title: TitleDetail; onAsk: (asking: Asking) 
   const playing = usePlayingFile();
   // A film, or anything that's one video, plays from the top: its files in order.
   const playable = title.videos.filter((video) => !video.problem);
-  const film = title.kind === "movie" || title.videos.length === 1;
+  const film = title.film || title.videos.length === 1;
   const first = film ? playable[0] : undefined;
   // What its franchise lacks, on the franchise's page: a title alone in the library has one too.
   // A title whose videos are all gone has no franchise left to show.
@@ -289,7 +289,7 @@ function Header({ title, onAsk }: { title: TitleDetail; onAsk: (asking: Asking) 
     title.year ? String(title.year) : null,
     seasons > 0 ? `${seasons} ${seasons === 1 ? "season" : "seasons"}` : null,
     title.aired > 0 ? `${title.aired} episodes` : null,
-    title.kind === "movie" || title.aired === 0 ? files(title.files) : null,
+    title.film || title.aired === 0 ? files(title.files) : null,
     title.franchise ? `part of ${title.franchise.name}` : null,
   ].filter(Boolean);
 
@@ -794,8 +794,7 @@ function Videos(props: {
     : shown.videos;
   const season = (shelf: Shelf) => shelf.key !== "0" && shelf.key !== "other";
   const numbered = found.some((video) => video.episode !== null);
-  const heading =
-    title.kind === "movie" ? (title.videos.length === 1 ? "Its file" : "Its files") : "Videos";
+  const heading = title.film ? (title.videos.length === 1 ? "Its file" : "Its files") : "Videos";
   const without = title.videos.filter((video) => !video.problem && !english(video)).length;
   const watched = title.videos.filter((video) => video.watched).length;
   const note = [

@@ -251,7 +251,7 @@ function MissingDetails(props: {
             <Facts
               facts={[
                 ["Studio", title.studio],
-                ["Status", statusWords(standing(title), title.kind)],
+                ["Status", statusWords(standing(title), title.kind === "movie")],
               ]}
             />
             <Genres genres={title.genres} />

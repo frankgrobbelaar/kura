@@ -13,7 +13,7 @@ from kura.core.report import GAP_ANALYSIS_FILE
 from kura.reports import own_folder, write_reports
 from kura.web import Reply
 from tests.fake_web import FakeWeb
-from tests.services import internet
+from tests.services import internet, special_as_a_film
 from tests.shelf import NOW, identify, library
 
 DBZ = [f"Dragon Ball Z (1989)/Dragon Ball Z - {n:03}.mkv" for n in range(1, 292) if n != 150]
@@ -450,3 +450,30 @@ def test_a_film_has_no_end_and_its_own_length(client: TestClient, identified: sq
 
     assert (about["started"], about["ended"], about["minutes"]) == ("2001-09-01", None, 115)
     assert (about["tmdbType"], about["tmdbId"]) == ("movie", 11299)
+
+
+def test_a_title_says_whether_its_one_video_as_a_film_is(
+    client: TestClient, identified: sqlite3.Connection
+):
+    found = {t["name"]: t["film"] for t in client.get("/titles").json()}
+
+    assert found == {"Dragon Ball Z": False, "Cowboy Bebop": False, "Cowboy Bebop: The Movie": True}
+    [film] = [t for t in client.get("/titles").json() if t["film"]]
+    assert client.get(f"/titles/{film['id']}").json()["film"] is True
+
+
+def test_a_special_tmdb_keeps_as_a_film_is_one_video_released_once(
+    client: TestClient, paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, ["Downloads/Pokemon - Mewtwo Returns (2000).mkv"], minutes=63)
+    web = special_as_a_film()
+    identify(paths, conn, web)
+    while franchises.look_up(conn, AniList(web), NOW):
+        pass  # AniList says when it ended, as it does of a series: the day it aired
+
+    [special] = client.get("/titles").json()
+    about = client.get(f"/titles/{special['id']}/about").json()
+
+    assert (special["kind"], special["film"], special["aired"]) == ("special", True, 0)
+    assert (about["started"], about["ended"], about["minutes"]) == ("2000-12-30", None, 63)

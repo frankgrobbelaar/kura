@@ -17,7 +17,7 @@ from kura.core.catalog import Anime, Related, TitleKind
 from kura.identify import save_links
 from kura.web import Service
 from tests.fake_web import Asked, FakeWeb, reply
-from tests.services import internet
+from tests.services import internet, special_as_a_film
 from tests.shelf import NOW, identify, library
 
 # Cowboy Bebop's entries on AniList: the series, its film and two specials.
@@ -262,3 +262,25 @@ def test_a_film_of_a_series_tmdb_has_as_a_shows_later_seasons_is_in_its_franchis
 
     shelf = [{t.id for t in f.titles} for f in titles.franchises(conn, NOW.date())]
     assert shelf == ([{1, 2}] if together else [{1}, {2}])
+
+
+def test_a_special_called_a_movie_before_is_put_right_when_anilist_is_asked_about_it(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # Found while Kura called every title TMDB keeps as a film a movie, and not asked about
+    # since: the migration had no word of AniList's to go by.
+    credentials.save(paths, "tmdb", "a-test-key")
+    library(conn, root, ["Downloads/Pokemon - Mewtwo Returns (2000).mkv"], minutes=63)
+    library(conn, root, ["Movies/Cowboy Bebop - The Movie (2001).mkv"], minutes=115)
+    web = special_as_a_film()
+    identify(paths, conn, web)
+    with conn:
+        conn.execute("UPDATE titles SET kind = 'movie'")
+
+    look_up_everything(conn, AniList(web))
+
+    kinds = conn.execute("SELECT name, kind FROM titles ORDER BY name").fetchall()
+    assert [tuple(row) for row in kinds] == [
+        ("Cowboy Bebop: The Movie", "movie"),
+        ("Pokémon: Mewtwo Returns", "special"),
+    ]

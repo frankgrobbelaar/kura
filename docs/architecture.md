@@ -170,7 +170,10 @@ can't find by a name, TMDB's search is asked for, and AniList for TMDB's names f
 Turtle) is TMDB's alone, a title with no AniList entry and so a franchise of its own. An
 OVA or special goes into its show's season 0 when the library has the show and TMDB lists it among
 the show's specials on the day it first aired, or by its own name ("Special 06 - The History of
-Trunks"), several in one file too; otherwise it's a title of its own. Titles AniList ties together
+Trunks"), several in one file too; otherwise it's a title of its own, called an OVA or a special
+as AniList calls it however TMDB keeps it (`kind_for`): one that's one video is often a film
+there, which makes it one video with no episodes (`titles.is_film`, the API's `film`), not a
+movie. Titles AniList ties together
 by story (sequels, prequels, alternative versions, films, side stories) make a franchise
 (`kura/core/franchise.py`): the Library shows each franchise as one card with a page of its own (an
 entry matched before Kura kept these links is asked about at the next scan). The rest of each
@@ -228,7 +231,10 @@ by the next scan. If ffprobe itself doesn't work, the scan stops without marking
 ffmpeg is offered for download again. Scans only look; nothing in the folders changes.
 
 Tidying up (`kura/tidy.py`) proposes where every identified video goes: Plex's layout under
-its own library folder (`kura/core/plan.py` and `kura/core/naming.py`), each title's changes
+its own library folder (`kura/core/plan.py` and `kura/core/naming.py`: what comes in episodes
+under `TV`, and a title that's one video under its kind's folder, `Movies`, `OVAs` or `Specials`,
+so an OVA or a special is never among the films and each folder holds one shape of title), each
+title's changes
 together, with copies of one episode compared and all but the best set aside in a "Kura
 quarantine" folder on the same drive. Copies are files of one title's same episode (a file
 holding two episodes isn't a copy of one) or of one film; a film, an episode or a special in parts

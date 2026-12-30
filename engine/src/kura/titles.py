@@ -57,6 +57,7 @@ class EpisodeStatus:
 class Title:
     id: int
     kind: TitleKind
+    film: bool  # one video, with no episodes: a film, or an OVA or special TMDB keeps as one
     name: str
     year: int | None
     released: date | None  # the first episode, or the film's release
@@ -295,7 +296,8 @@ _SPOT = ("title_id", "season", "episode", "episode_end")
 
 
 def is_film(row: sqlite3.Row) -> bool:
-    """Whether a row's title (its kind and its `tmdb_type`) is a film."""
+    """Whether a row's title (its kind and its `tmdb_type`) is a film, or one video as a film is:
+    an OVA or a special TMDB keeps among its films, which has no episodes."""
     return row["kind"] == "movie" or row["tmdb_type"] == "movie"
 
 
@@ -331,6 +333,7 @@ def _title(conn: sqlite3.Connection, row: sqlite3.Row, today: date) -> Title:
     return Title(
         id=row["id"],
         kind=TitleKind(row["kind"]),
+        film=is_film(row),
         name=row["name"],
         year=row["year"],
         released=_day(row["released"]),
@@ -367,11 +370,11 @@ def about(conn: sqlite3.Connection, title_id: int) -> About | None:
         studio=row["studio"],
         status=row["status"],
         started=_day(row["released"]),
-        ended=_day(row["ended"]) if row["kind"] != TitleKind.MOVIE else None,
+        ended=None if is_film(row) else _day(row["ended"]),
         minutes=row["minutes"],
     )
     said = _said(entry) if entry is not None else None
-    if said is not None and row["kind"] == TitleKind.MOVIE:
+    if said is not None and is_film(row):
         said = replace(said, ended=None)  # a film comes out once
     return about_from(own, said, minutes)
 

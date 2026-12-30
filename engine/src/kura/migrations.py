@@ -436,4 +436,17 @@ MIGRATIONS: Final[tuple[str, ...]] = (
     """
     ALTER TABLE files ADD COLUMN part INTEGER;
     """,
+    # 35. An OVA or a special that's a title of its own is called so, and filed among its kind,
+    #     however TMDB keeps it: every title TMDB has as a film was called a movie till now, so
+    #     the ones AniList lists as an OVA or a special take its word (kura/core/catalog.py reads
+    #     AniList's formats the same way). One AniList hasn't been asked about yet is put right
+    #     when it is (kura/franchises.py).
+    """
+    UPDATE titles
+        SET kind = (SELECT CASE e.format WHEN 'OVA' THEN 'ova' ELSE 'special' END
+                    FROM anilist_entries AS e WHERE e.id = titles.anilist_id)
+        WHERE kind = 'movie' AND tmdb_type = 'movie'
+          AND anilist_id IN (SELECT id FROM anilist_entries
+                             WHERE format IN ('OVA', 'SPECIAL', 'MUSIC'));
+    """,
 )

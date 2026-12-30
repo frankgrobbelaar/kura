@@ -71,6 +71,7 @@ function renderScan(engine: EngineStatus = READY) {
 const DBZ: TitleSummary = {
   id: 1,
   kind: "series",
+  film: false,
   name: "Dragon Ball Z",
   year: 1989,
   released: "1989-04-26",
@@ -88,6 +89,7 @@ const BEBOP_MOVIE: TitleSummary = {
   ...DBZ,
   id: 2,
   kind: "movie",
+  film: true,
   name: "Cowboy Bebop: The Movie",
   year: 2001,
   released: "2001-09-01",

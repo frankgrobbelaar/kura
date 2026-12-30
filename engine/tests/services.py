@@ -144,6 +144,9 @@ POKEMON_FILMS = {
 }
 
 
+# Mewtwo Returns, which AniList lists as a special, as TMDB keeps it too: among its films.
+MEWTWO_RETURNS = (16808, "Pokémon: Mewtwo Returns", date(2000, 12, 30))
+
 # The Red Turtle, a co-production of Studio Ghibli's that AniList doesn't list: TMDB knows it by
 # its English and French names, and by its Japanese one among its others.
 RED_TURTLE = 337703
@@ -287,3 +290,19 @@ def internet(*, tmdb: bool = True, airing: Mapping[int, int] | None = None) -> F
             },
         }
     return FakeWeb(answers)
+
+
+def special_as_a_film() -> FakeWeb:
+    """The internet, with Mewtwo Returns among TMDB's films: a special on AniList, as an OVA or a
+    special that's one video often is."""
+    web = internet()
+    films = cast("Callable[[Asked], object]", web.answers[f"GET {TMDB}/search/movie"])
+
+    def search(asked: Asked) -> object:
+        if "mewtwo returns" in asked.query["query"].casefold():
+            return movie_search(MEWTWO_RETURNS)
+        return films(asked)
+
+    web.answers[f"GET {TMDB}/search/movie"] = search
+    web.answers[f"GET {TMDB}/movie/{MEWTWO_RETURNS[0]}"] = movie_details(*MEWTWO_RETURNS, 63)
+    return web

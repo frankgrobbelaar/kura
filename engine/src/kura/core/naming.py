@@ -2,12 +2,28 @@ r"""Where a file belongs and what it's called: Plex's layout, made safe for Wind
 
 TV\Dragon Ball Z (1989)\Season 01\Dragon Ball Z (1989) - S01E01 - The New Threat.mkv
 Movies\Cowboy Bebop - The Movie (2001)\Cowboy Bebop - The Movie (2001).mkv
+
+An OVA or a special that's one video has its kind's folder, named as a film is, so it's never
+among the films. One that comes in episodes is filed as any show is, under TV:
+
+OVAs\Pikachu's Winter Vacation (1999)\Pikachu's Winter Vacation (1999).mkv
+Specials\Pokémon - Mewtwo Returns (2000)\Pokémon - Mewtwo Returns (2000).mkv
 """
 
 import re
 from pathlib import PurePath
 
+from kura.core.catalog import TitleKind
+
 MAX_PATH = 259  # Windows allows 260 characters, counting the closing null
+# The library's folder for each kind of title that's one video. What comes in episodes goes
+# under TV whatever it's called, so each folder holds one shape of title, shows or single videos,
+# as media server apps read a library.
+ONE_VIDEO_FOLDERS = {
+    TitleKind.MOVIE: "Movies",
+    TitleKind.OVA: "OVAs",
+    TitleKind.SPECIAL: "Specials",
+}
 SHORTEST_TITLE = 8  # a shortened episode title shorter than this is dropped instead
 
 
@@ -39,12 +55,19 @@ def episode_path(
 
 
 def movie_path(
-    root: PurePath, title: str, year: int | None, *, extension: str, part: int | None = None
+    root: PurePath,
+    title: str,
+    year: int | None,
+    *,
+    extension: str,
+    part: int | None = None,
+    kind: TitleKind = TitleKind.MOVIE,
 ) -> PurePath:
-    """A movie's place in the library, in a folder of its own. A film in several files has its
-    parts named the way Plex stacks them ("- pt1", "- pt2")."""
+    """A movie's place in the library, in a folder of its own, and so an OVA's or a special's
+    that is one video, among the titles of its `kind`. One in several files has its parts named
+    the way Plex stacks them ("- pt1", "- pt2")."""
     name = _with_year(title, year)
-    path = root / "Movies" / name / f"{name}{_part(part)}{extension}"
+    path = root / ONE_VIDEO_FOLDERS.get(kind, "Movies") / name / f"{name}{_part(part)}{extension}"
     if len(str(path)) > MAX_PATH:
         raise PathTooLongError(f"{path} is longer than Windows allows.")
     return path

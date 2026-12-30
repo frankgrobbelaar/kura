@@ -696,6 +696,8 @@ export type TitleSort = "released" | "name" | "added" | "missing";
 export interface TitleSummary {
   id: number;
   kind: TitleKind;
+  /** One video, with no episodes: a film, or an OVA or a special TMDB keeps as one. */
+  film: boolean;
   name: string;
   year: number | null;
   /** The first episode, or the film's release (ISO date): lists sort by it. */
@@ -947,6 +949,8 @@ export interface Continuing {
   titleId: number;
   title: string;
   kind: TitleKind;
+  /** One video, with no episodes: a film, or an OVA or a special TMDB keeps as one. */
+  film: boolean;
   hasPoster: boolean;
   playedAt: string;
   /** The one after the last seen, rather than one stopped part way. */

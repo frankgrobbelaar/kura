@@ -258,7 +258,7 @@ class Watcher:
             film = tmdb.film(row["tmdb_id"])
             if film is None:
                 return False
-            save_film(conn, film, row["anilist_id"], self._now())
+            save_film(conn, film, TitleKind(row["kind"]), row["anilist_id"], self._now())
             return True
         if row["tmdb_id"] is not None or row["anilist_id"] is None:
             return None

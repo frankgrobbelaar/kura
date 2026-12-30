@@ -1010,7 +1010,8 @@ class Identifier:
                 raise LookupError("TMDB doesn't have that film any more.")
             names = (film.title, film.original_title)
             entry = tmdb_only(media, number, names, film.released, film.poster, film.minutes)
-            return entry, _Home(save_film(conn, film, None, self._now()), film=True)
+            saved = save_film(conn, film, TitleKind.MOVIE, None, self._now())
+            return entry, _Home(saved, film=True)
         show = tmdb.show(number)
         if show is None:
             raise LookupError("TMDB doesn't have that show any more.")
@@ -1455,7 +1456,8 @@ class Identifier:
             film = tmdb.film(number)
             if film is None:
                 return self._without_tmdb(conn, entry)
-            return _Home(save_film(conn, film, entry.anilist_id, self._now()), film=True)
+            kind = kind_for(entry, media)
+            return _Home(save_film(conn, film, kind, entry.anilist_id, self._now()), film=True)
         row = conn.execute(
             "SELECT * FROM titles WHERE tmdb_type = 'tv' AND tmdb_id = ?", (number,)
         ).fetchone()
@@ -1470,7 +1472,7 @@ class Identifier:
         found = tmdb.show(number)
         if found is None:
             return self._without_tmdb(conn, entry)
-        kind = _kind_for(entry, media)
+        kind = kind_for(entry, media)
         return _Home(save_show(conn, found, kind, entry.anilist_id, self._now()), found)
 
     def _without_tmdb(self, conn: sqlite3.Connection, entry: Anime) -> _Home:
@@ -1570,22 +1572,30 @@ def _about(
     )
 
 
-def save_film(conn: sqlite3.Connection, film: Film, anilist_id: int | None, now: datetime) -> int:
+def save_film(
+    conn: sqlite3.Connection, film: Film, kind: TitleKind, anilist_id: int | None, now: datetime
+) -> int:
     """Stores a TMDB film, as identifying finds it or a weekly look again brings it up to date.
-    The AniList entry it was found by is kept; one found on TMDB alone takes `anilist_id`."""
+    The AniList entry it was found by is kept, and what that entry calls it (`kind`: an OVA or a
+    special is often a film on TMDB); one found on TMDB alone takes `anilist_id` and its kind."""
     with conn:
         saved = conn.execute(
             f"""INSERT INTO titles (kind, name, year, released, tmdb_type, tmdb_id, anilist_id,
                                     poster, backdrop, checked_at, {_ABOUT})
-                VALUES ('movie', ?, ?, ?, 'movie', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, 'movie', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (tmdb_type, tmdb_id) DO UPDATE SET
                     name = excluded.name, year = excluded.year, released = excluded.released,
                     poster = excluded.poster, backdrop = excluded.backdrop,
                     checked_at = excluded.checked_at,
+                    kind = CASE WHEN excluded.anilist_id IS NOT NULL
+                                 AND (titles.anilist_id IS NULL
+                                      OR titles.anilist_id = excluded.anilist_id)
+                                THEN excluded.kind ELSE titles.kind END,
                     anilist_id = COALESCE(titles.anilist_id, excluded.anilist_id),
                     {_ABOUT_UPDATED}
                 RETURNING id""",  # noqa: S608 - only column names go in
             (
+                kind.value,
                 film.title,
                 film.year,
                 film.released.isoformat() if film.released else None,
@@ -2211,12 +2221,12 @@ def _find(tmdb: Tmdb, entry: Anime, media: str) -> Hit | None:
     return None
 
 
-def _kind_for(entry: Anime, media: Literal["tv", "movie"]) -> TitleKind:
-    if media == "movie":
-        return TitleKind.MOVIE
+def kind_for(entry: Anime, media: Literal["tv", "movie"]) -> TitleKind:
+    """What the title for an entry is called: an OVA or a special where AniList says so, however
+    TMDB keeps it (a one-off is often a film there), else a film or a series, as TMDB has it."""
     if entry.kind is TitleKind.OVA or entry.kind is TitleKind.SPECIAL:
         return entry.kind
-    return TitleKind.SERIES
+    return TitleKind.MOVIE if media == "movie" else TitleKind.SERIES
 
 
 def due(row: sqlite3.Row, now: datetime) -> bool:

@@ -35,6 +35,7 @@ const FOLDER = {
 const DBZ: TitleSummary = {
   id: 1,
   kind: "series",
+  film: false,
   name: "Dragon Ball Z",
   year: 1989,
   released: "1989-04-26",
@@ -63,6 +64,7 @@ const MOVIE: TitleSummary = {
   ...DBZ,
   id: 3,
   kind: "movie",
+  film: true,
   name: "Cowboy Bebop: The Movie",
   year: 2001,
   released: "2001-09-01",
@@ -208,6 +210,7 @@ describe("HomePage", () => {
       titleId: 2,
       title: "Cowboy Bebop",
       kind: "series",
+      film: false,
       hasPoster: false,
       playedAt: "2026-10-18T10:00:00+00:00",
       upNext: false,
@@ -239,17 +242,32 @@ describe("HomePage", () => {
       titleId: 3,
       title: "Cowboy Bebop: The Movie",
       kind: "movie",
+      film: true,
       upNext: true,
       video: { ...stopped.video, fileId: 20, season: null, episode: null, resume: null },
       following: [],
     };
-    let going = [stopped, next];
+    // A special that's one video, as a film is: TMDB keeps it among its films.
+    const special: Continuing = {
+      ...next,
+      titleId: 4,
+      title: "Starfall Academy: Harbour Lights",
+      kind: "special",
+      film: true,
+      video: {
+        ...next.video,
+        fileId: 21,
+        name: null,
+        path: "D:\\Anime\\Specials\\Harbour Lights (2000)\\Harbour Lights (2000).mkv",
+      },
+    };
+    let going = [stopped, next, special];
     const fetch = engineWith({
       "/folders": [FOLDER],
       "/library": { ...NO_LIBRARY, folders: 1, files: 3, size: 407_000_000, sd: 3 },
       "/continue": () => going,
       "DELETE /continue/3": () => {
-        going = [stopped];
+        going = [stopped, special];
         return null;
       },
       "POST /player": {
@@ -268,12 +286,18 @@ describe("HomePage", () => {
     renderHome(READY);
 
     const shelf = await screen.findByRole("region", { name: "Continue watching" });
-    const [first, second] = within(shelf).getAllByRole("listitem") as [HTMLElement, HTMLElement];
+    const [first, second, third] = within(shelf).getAllByRole("listitem") as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
     expect(first).toHaveTextContent("Cowboy Bebop");
     expect(first).toHaveTextContent("S01E02 · Stray Dog Strut");
     expect(first).toHaveTextContent("14 min left");
     expect(second).toHaveTextContent("The film");
     expect(second).toHaveTextContent("Up next");
+    expect(third).toHaveTextContent("The special");
+    expect(third).not.toHaveTextContent("Harbour Lights (2000).mkv");
     // After the summary of the library at the top.
     const pictures = await screen.findByRole("heading", { name: "Your videos by picture" });
     expect(pictures.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -295,7 +319,7 @@ describe("HomePage", () => {
       },
     );
     (await screen.findByRole("menuitem", { name: "Remove from Continue watching" })).click();
-    await waitFor(() => expect(within(shelf).getAllByRole("listitem")).toHaveLength(1));
+    await waitFor(() => expect(within(shelf).getAllByRole("listitem")).toHaveLength(2));
     expect(sent(fetch, "DELETE", "/continue/3")).toHaveLength(1);
   });
 

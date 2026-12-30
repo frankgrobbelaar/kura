@@ -29,6 +29,7 @@ from kura.changes import (
     undo_plan,
 )
 from kura.convert import label_of
+from kura.core.catalog import TitleKind
 from kura.core.copies import Copy
 from kura.core.extensions import is_video
 from kura.core.languages import beside_language
@@ -579,8 +580,11 @@ def _videos(conn: sqlite3.Connection) -> tuple[list[_Video], list[tuple[Path, st
 
 
 def _identity(row: sqlite3.Row, part: int | None) -> Identity | None:
+    """What a video is, for filing. A title that's one video goes under its kind's folder, so an
+    OVA or a special is never among the films; what comes in episodes is filed as a show."""
     if is_film(row):
-        return MovieOf(row["name"], row["year"], part=part, title_id=row["title_id"])
+        kind = TitleKind(row["kind"])
+        return MovieOf(row["name"], row["year"], part=part, title_id=row["title_id"], kind=kind)
     if row["season"] is None or row["episode"] is None:
         return None  # a special or extra Kura couldn't number
     named = row["episode_name"] and not _PLACEHOLDER.match(row["episode_name"])

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from kura.core.catalog import TitleKind
 from kura.core.watched import Video, following, furthest, resume_at, seen, up_next
-from kura.titles import pieces
+from kura.titles import is_film, pieces
 
 FOLLOWING = 30  # videos after the one to continue with, for the player's next
 
@@ -42,6 +42,7 @@ class Continuing:
     title_id: int
     title: str
     kind: TitleKind
+    film: bool  # one video, with no episodes (kura.titles.is_film)
     poster: str | None
     played_at: str
     up_next: bool  # the one after the last seen, rather than one stopped part way
@@ -142,7 +143,8 @@ def continuing(conn: sqlite3.Connection, limit: int = 12) -> list[Continuing]:
 
 def _continuing(conn: sqlite3.Connection, title_id: int, played_at: str) -> Continuing | None:
     title = conn.execute(
-        "SELECT name, kind, COALESCE(poster_choice, poster) AS poster FROM titles WHERE id = ?",
+        """SELECT name, kind, tmdb_type, COALESCE(poster_choice, poster) AS poster
+           FROM titles WHERE id = ?""",
         (title_id,),
     ).fetchone()
     rows = conn.execute(
@@ -183,6 +185,7 @@ def _continuing(conn: sqlite3.Connection, title_id: int, played_at: str) -> Cont
         title_id=title_id,
         title=title["name"],
         kind=TitleKind(title["kind"]),
+        film=is_film(title),
         poster=title["poster"],
         played_at=played_at,
         up_next=up,

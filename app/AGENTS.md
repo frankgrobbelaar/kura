@@ -69,7 +69,10 @@ and [../CLAUDE.md](../CLAUDE.md).
   when the engine says it's from the episode (`source` "episode", from `Kura-Picture`).
 - Lists of titles group them by type, series, movies, OVAs then specials (`KIND_ORDER` in
   `lib/kinds.ts`), through `components/title-groups.tsx`, except in the orders that look across
-  types ("Recently added", "Most missing").
+  types ("Recently added", "Most missing"). What a title is (`kind`) and whether it's one video
+  (`film`) are two things: an OVA or a special can be one video, as a film is, with no episodes.
+  Words for one video ("Released", "Its file", "The special" in Continue watching, a card
+  without a count) follow `film`, never `kind === "movie"`.
 - Home is the library in numbers, Continue watching and what needs the owner. The anime are the
   Library's (`features/library/`, right under Home in the nav rail): the shelf, franchises first,
   its search and order kept in its address (`?q=`, `?sort=`, so Home's "Most missing first" opens

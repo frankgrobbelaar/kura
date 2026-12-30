@@ -148,6 +148,50 @@ def test_films_and_specials_the_owner_didnt_match_are_looked_up_again(tmp_path: 
         }
 
 
+def test_ovas_and_specials_kept_as_films_are_called_what_anilist_calls_them(tmp_path: Path):
+    # Every title TMDB keeps as a film was called a movie, an OVA or a special AniList lists
+    # apart with them (35).
+    with closing(db.connect(tmp_path / "kura.db")) as conn:
+        conn.executescript("".join(f"BEGIN;{sql}COMMIT;" for sql in MIGRATIONS[:34]))
+        conn.execute("PRAGMA user_version = 34")
+        conn.execute(
+            """INSERT INTO anilist_entries (id, name, format, checked_at)
+               VALUES (11, 'Comet Night', 'MOVIE', 'then'), (12, 'Lantern Tales', 'OVA', 'then'),
+                      (13, 'Harbour Lights', 'SPECIAL', 'then'),
+                      (14, 'Starfall Song', 'MUSIC', 'then'),
+                      (15, 'Moonlit Harbour', 'TV', 'then'), (16, 'Gone since', NULL, 'then'),
+                      (17, 'Paper Kites', 'OVA', 'then')"""
+        )
+        conn.execute(
+            """INSERT INTO titles (id, kind, name, tmdb_type, tmdb_id, anilist_id)
+               VALUES (1, 'movie', 'Comet Night', 'movie', 101, 11),
+                      (2, 'movie', 'Lantern Tales', 'movie', 102, 12),
+                      (3, 'movie', 'Harbour Lights', 'movie', 103, 13),
+                      (4, 'movie', 'Starfall Song', 'movie', 104, 14),
+                      (5, 'series', 'Moonlit Harbour', 'tv', 105, 15),
+                      (6, 'movie', 'Only on TMDB', 'movie', 106, NULL),
+                      (7, 'movie', 'Not asked about yet', 'movie', 107, 99),
+                      (8, 'movie', 'Gone since', 'movie', 108, 16),
+                      (9, 'series', 'Paper Kites', 'tv', 109, 17)"""
+        )
+        conn.commit()
+
+        db.migrate(conn)
+
+        kinds = conn.execute("SELECT name, kind FROM titles ORDER BY id").fetchall()
+        assert [tuple(row) for row in kinds] == [
+            ("Comet Night", "movie"),
+            ("Lantern Tales", "ova"),
+            ("Harbour Lights", "special"),
+            ("Starfall Song", "special"),
+            ("Moonlit Harbour", "series"),
+            ("Only on TMDB", "movie"),
+            ("Not asked about yet", "movie"),  # put right when AniList is next asked about it
+            ("Gone since", "movie"),
+            ("Paper Kites", "series"),  # a show keeps what it's called
+        ]
+
+
 def test_scans_from_before_kura_counted_changes_say_nothing_of_them(tmp_path: Path):
     with closing(db.connect(tmp_path / "kura.db")) as conn:
         conn.executescript("".join(f"BEGIN;{sql}COMMIT;" for sql in MIGRATIONS[:15]))

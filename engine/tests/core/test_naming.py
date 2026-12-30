@@ -4,6 +4,7 @@ from pathlib import PureWindowsPath
 
 import pytest
 
+from kura.core.catalog import TitleKind
 from kura.core.naming import (
     MAX_PATH,
     PathTooLongError,
@@ -127,6 +128,39 @@ class TestMovies:
         path = movie_path(LIBRARY, "Cowboy Bebop: The Movie", None, extension=".mkv")
 
         assert path == LIBRARY / r"Movies\Cowboy Bebop - The Movie\Cowboy Bebop - The Movie.mkv"
+
+
+class TestOvasAndSpecials:
+    """An OVA or a special that's one video has its kind's folder, as a film has Movies: never
+    among the films. One in episodes is filed as any show is, under TV."""
+
+    def test_an_ova_that_is_one_video_gets_its_own_folder_among_the_ovas(self):
+        path = movie_path(
+            LIBRARY, "Pikachu's Winter Vacation", 1999, extension=".mkv", kind=TitleKind.OVA
+        )
+
+        assert path == LIBRARY / (
+            r"OVAs\Pikachu's Winter Vacation (1999)\Pikachu's Winter Vacation (1999).mkv"
+        )
+
+    def test_a_special_that_is_one_video_gets_its_own_folder_among_the_specials(self):
+        path = movie_path(
+            LIBRARY,
+            "Pokémon: Mewtwo Returns",
+            2000,
+            extension=".mkv",
+            part=2,
+            kind=TitleKind.SPECIAL,
+        )
+
+        assert path == LIBRARY / (
+            r"Specials\Pokémon - Mewtwo Returns (2000)\Pokémon - Mewtwo Returns (2000) - pt2.mkv"
+        )
+
+    def test_a_film_keeps_the_films_folder(self):
+        film = movie_path(LIBRARY, "Akira", 1988, extension=".mkv", kind=TitleKind.MOVIE)
+
+        assert film == LIBRARY / r"Movies\Akira (1988)\Akira (1988).mkv"
 
 
 class TestSafeNames:

@@ -21,6 +21,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 const DRAGON_BALL: TitleSummary = {
   id: 7,
   kind: "series",
+  film: false,
   name: "Dragon Ball",
   year: 1986,
   released: "1986-02-26",
@@ -49,6 +50,7 @@ const BATTLE_OF_GODS: TitleSummary = {
   ...DRAGON_BALL,
   id: 9,
   kind: "movie",
+  film: true,
   name: "Dragon Ball Z: Battle of Gods",
   year: 2013,
   released: "2013-03-30",

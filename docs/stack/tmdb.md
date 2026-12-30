@@ -165,7 +165,9 @@ A special or an OVA goes into season 0:
 - one in several files (`Mewtwo Returns - Part 1`, `- Part 2`) as the same special each. They're
   its pieces and no copies of each other (see [architecture.md](../architecture.md)).
 
-One the show's list doesn't name is looked up by its own name ([anilist.md](anilist.md)). The
+One the show's list doesn't name is looked up by its own name ([anilist.md](anilist.md)), and is
+a title of its own. TMDB often keeps such a one-off among its films: it's still an OVA or a
+special, as AniList calls it, one video with the film's facts and no episodes. The
 owner's choice of a film or a one-off for one of several files alike is that file's alone, with its
 other pieces; the others wait.
 

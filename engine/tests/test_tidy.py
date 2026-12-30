@@ -14,7 +14,7 @@ from kura.core.names import Kind
 from kura.identify import Identifier
 from kura.reports import write_reports
 from kura.tidy import ProposalChangedError, Proposed, Reviewed, apply, propose, undo
-from tests.services import internet
+from tests.services import internet, special_as_a_film
 from tests.shelf import NOW, identify, library
 
 
@@ -673,3 +673,89 @@ def test_with_names_kept_a_video_moves_into_its_folder_under_its_own_name(
     assert str(bebop.change.target.relative_to(root)) == (
         r"TV\Cowboy Bebop (1998)\Season 01\[Hi10] Cowboy_Bebop_-_01_(BD_720p).mkv"
     )
+
+
+def test_a_special_that_is_one_video_is_filed_among_the_specials_not_the_films(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # As Kura filed it while it took every title TMDB keeps as a film for a movie.
+    credentials.save(paths, "tmdb", "a-test-key")
+    filed = "Pokémon - Mewtwo Returns (2000)"
+    library(conn, root, [f"Movies/{filed}/{filed}.mkv"], minutes=63)
+    (root / "Movies" / filed / f"{filed}.en.srt").write_text("subtitles", "utf-8")
+    identify(paths, conn, special_as_a_film())
+
+    proposal = propose(conn, day=NOW.date())
+
+    assert [(p.title, str(p.change.target.relative_to(root))) for p in proposal.changes] == [
+        ("Pokémon: Mewtwo Returns", rf"Specials\{filed}\{filed}.en.srt"),
+        ("Pokémon: Mewtwo Returns", rf"Specials\{filed}\{filed}.mkv"),
+    ]
+    apply(conn, reviewed(proposal.changes), now=NOW)
+    assert where(root) == [rf"Specials\{filed}\{filed}.en.srt", rf"Specials\{filed}\{filed}.mkv"]
+    assert propose(conn, day=NOW.date()).changes == ()  # the films' folder went, emptied
+
+
+def test_a_special_in_episodes_is_filed_as_a_show_is(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    # Known from AniList alone, a special is a title of one episode: what comes in episodes goes
+    # under TV whatever it's called, so each of the library's folders holds one shape of title.
+    library(conn, root, ["Downloads/Yoseatsume Blues.mkv"])
+    identify(paths, conn, internet(tmdb=False))
+    [file_id] = [row[0] for row in conn.execute("SELECT id FROM files")]
+    Identifier(paths, internet(tmdb=False), now=lambda: NOW).choose(
+        conn, file_id, 4037, Kind.SPECIAL
+    )
+
+    [change] = propose(conn, day=NOW.date()).changes
+
+    name = "Cowboy Bebop - Yoseatsume Blues (1998)"
+    assert str(change.change.target.relative_to(root)) == (
+        rf"TV\{name}\Season 01\{name} - S01E01.mkv"
+    )
+
+
+def kinds(conn: sqlite3.Connection) -> dict[str, tuple[object, ...]]:
+    """Each video's title and its kind, and where the video sits in it, by the video's name."""
+    rows = conn.execute(
+        """SELECT f.path, t.name, t.kind, f.season, f.episode
+           FROM files AS f LEFT JOIN titles AS t ON t.id = f.title_id WHERE f.gone_at IS NULL"""
+    )
+    return {Path(row["path"]).name: tuple(row)[1:] for row in rows}
+
+
+def test_a_special_kura_filed_is_the_same_special_when_its_read_again(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    credentials.save(paths, "tmdb", "a-test-key")
+    filed = "Pokémon - Mewtwo Returns (2000)"
+    library(conn, root, [f"Specials/{filed}/{filed}.mkv"], minutes=63)
+
+    identify(paths, conn, special_as_a_film())
+
+    assert kinds(conn) == {f"{filed}.mkv": ("Pokémon: Mewtwo Returns", "special", None, None)}
+    assert propose(conn, day=NOW.date()).changes == ()
+
+
+def test_ovas_and_specials_in_episodes_are_the_same_titles_when_theyre_read_again(
+    paths: DataPaths, conn: sqlite3.Connection, root: Path
+):
+    special = "Cowboy Bebop - Yoseatsume Blues (1998)"
+    ova = "My Hero Academia UA BATTLE HEROES (2023)"
+    library(
+        conn,
+        root,
+        [
+            f"TV/{special}/Season 01/{special} - S01E01.mkv",
+            f"TV/{ova}/Season 01/{ova} - S01E01.mkv",
+        ],
+    )
+
+    identify(paths, conn, internet(tmdb=False))
+
+    assert kinds(conn) == {
+        f"{special} - S01E01.mkv": ("Cowboy Bebop: Yoseatsume Blues", "special", 1, 1),
+        f"{ova} - S01E01.mkv": ("My Hero Academia UA BATTLE HEROES", "ova", 1, 1),
+    }
+    assert propose(conn, day=NOW.date()).changes == ()

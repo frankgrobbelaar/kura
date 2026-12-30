@@ -51,6 +51,7 @@ const DBZ: TitleDetail = {
   about: UNKNOWN,
   id: 1,
   kind: "series",
+  film: false,
   name: "Dragon Ball Z",
   year: 1989,
   released: "1989-04-26",
@@ -671,6 +672,7 @@ describe("TitlePage", () => {
       ...DBZ,
       id: 3,
       kind: "movie",
+      film: true,
       name: "Cowboy Bebop: The Movie",
       year: 2001,
       files: 1,
@@ -1082,6 +1084,7 @@ describe("TitlePage", () => {
     renderTitle({
       ...DBZ,
       kind: "movie",
+      film: true,
       seasons: [],
       episodes: [],
       about: { ...UNKNOWN, started: "2013-03-30", minutes: 105, status: "finished" },
@@ -1099,6 +1102,34 @@ describe("TitlePage", () => {
         .getAllByRole("button")
         .map((button) => button.textContent),
     ).toEqual(["Add a link"]);
+  });
+
+  it("an OVA or a special that's one video reads as a film does", async () => {
+    // TMDB keeps it among its films: it has no episodes, and it came out once.
+    renderTitle({
+      ...DBZ,
+      id: 4,
+      kind: "special",
+      film: true,
+      name: "Starfall Academy: Harbour Lights",
+      year: 2000,
+      files: 1,
+      aired: 0,
+      present: 0,
+      missing: 0,
+      seasons: [],
+      episodes: [],
+      about: { ...UNKNOWN, started: "2000-12-30", minutes: 63, status: "finished" },
+    });
+
+    expect(await screen.findByText("Special")).toBeInTheDocument();
+    expect(screen.getByText("2000 · 1 file")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Its file" })).toBeInTheDocument();
+    const about = screen.getByRole("region", { name: "About" });
+    expect(about).toHaveTextContent("Released30 Dec 2000");
+    expect(about).toHaveTextContent("StatusOut");
+    expect(about).toHaveTextContent("Length1 h 3 min");
+    expect(about).not.toHaveTextContent("an episode");
   });
 
   it("shows a season's videos from its name in Seasons", async () => {
@@ -1120,6 +1151,7 @@ describe("TitlePage", () => {
       ...DBZ,
       id: 3,
       kind: "movie",
+      film: true,
       name: "Cowboy Bebop: The Movie",
       year: 2001,
       files: 1,
