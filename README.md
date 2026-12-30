@@ -33,20 +33,35 @@ order and tells you what's missing, so your media server finds every file where 
 ### 1. Point it at your folders
 
 One anime per folder, a franchise in sub-folders, or everything in one heap: Kura reads every
-video (length, picture, sound and subtitles) and finds each one on AniList and TMDB. Anything it
-isn't sure of waits for you on "Which anime is this?", with stills and a quick look at the file.
+video (length, picture, sound and subtitles) and finds each one on AniList and TMDB, however it's
+named: a long show's seasons by their numbers or their own names, specials and OVAs by theirs, a
+film among its series' films, two episodes in one file, or one episode in two. Anything it isn't
+sure of waits for you on "Which anime is this?", with stills and a quick look at the file.
 
 ![Which anime is this? Stills, what reading the file showed, and Kura's best guesses](docs/readme/match.png)
+
+A match that's wrong is put right at any time, from the video's own menu: "Change match…" asks
+about that one video, with Kura's guesses and the anime it's matched to now, and only that video
+moves. What you choose is remembered, so no rescan undoes it.
+
+![Change match: one video asked about alone, the anime it's matched to now marked](docs/readme/change-match.png)
 
 ### 2. See what's missing
 
 Every title gets a page: what it's about, its seasons, an episode map, the episodes that aired
-that you don't have, and a gap report beside the files. Keep your own links with it too (its
+that you don't have, and a gap report beside the files. An episode or a video opens as a card
+with a picture from it, and the poster is yours to choose. Keep your own links with it too (its
 MyAnimeList page, a fan wiki, a trailer), beside its pages on AniList and TMDB, each opened in
-your browser. A franchise's page even shows the films and OVAs you have none of, each in its
-place, and keeps watching for new ones. The Library lays the episodes of your shows along the
-days they air: the last four weeks, so you see what you've missed, and all that's still to come,
-each saying whether you have it.
+your browser.
+
+![A title's page: its seasons, the episode map and what it's about, with your links](docs/readme/title.png)
+
+A franchise's page even shows the films and OVAs you have none of, each in its place, and keeps
+watching for new ones. The Library lays the episodes of your shows along the days they air: the
+last four weeks, so you see what you've missed, and all that's still to come, each saying whether
+you have it. It keeps the order you pick, a page you go back to is as you left it, and the search
+at the top finds an anime by any name it goes by, an episode by its number or name, and a video
+by its file's name.
 
 ![The Library: your series, with the days their episodes air along the top](docs/readme/library.png)
 
@@ -90,6 +105,13 @@ video, so a file damaged since shows before you want it. Your media server does 
 TV, the phone or wherever you watch.
 
 ![The player full screen, sound and subtitles open](docs/readme/player-full.png)
+
+## Light or dark
+
+Kura is as Windows is: dark, or Paper, its warm light, changing when Windows does. Settings ›
+General keeps it to one of the two.
+
+![A title's page in Paper, Kura's light](docs/readme/title-light.png)
 
 ## Alongside your media server
 
@@ -173,10 +195,11 @@ the internet, and doesn't get around copy protection. Use it only with videos yo
 keep and watch: Kura is not for piracy, in any form.
 
 Kura contains no anime, artwork or other media. The titles in these pictures are made up, the
-posters are Kura's own placeholders and the video playing is a stand-in; where Kura's code and
-notes name a real series, it's only as example data. AniList and TMDB, where Kura looks titles
-up, are their owners' trademarks, and Kura isn't affiliated with or endorsed by either, nor by
-any media server app. This product uses the TMDB API but is not endorsed or certified by TMDB.
+posters are Kura's own placeholders and the video playing and its stills are stand-ins; where
+Kura's code and notes name a real series, it's only as example data. AniList and TMDB, where Kura
+looks titles up, are their owners' trademarks, and Kura isn't affiliated with or endorsed by
+either, nor by any media server app. This product uses the TMDB API but is not endorsed or
+certified by TMDB.
 
 ## Download
 

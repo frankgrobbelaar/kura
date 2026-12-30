@@ -53,6 +53,10 @@ private; these snapshots are the shared copy):
 | 2.2 A title: gaps, report and history | [screens/04-title.html](screens/04-title.html) |
 | 3.1 Tidy up: review changes | [screens/05-tidy.html](screens/05-tidy.html) |
 | 3.2 Fix a match | [screens/06-match.html](screens/06-match.html) |
+| 3.3 To build: pick it from the show's own list | [screens/13-match-list.html](screens/13-match-list.html) |
+| 3.4 Change one video's match from its menu | [screens/14-change-match-menu.html](screens/14-change-match-menu.html) |
+| 3.5 Which anime is this, for that one video | [screens/15-change-match-one.html](screens/15-change-match-one.html) |
+| 3.6 Back on its page, the video moved | [screens/16-change-match-done.html](screens/16-change-match-done.html) |
 | 4.1 Convert: choose and preview | [screens/07-convert.html](screens/07-convert.html) |
 | 4.2 Queue | [screens/08-queue.html](screens/08-queue.html) |
 | 4.3 History and reports | [screens/09-history.html](screens/09-history.html) |
@@ -121,10 +125,11 @@ links between boards.
 
 ## The README's pictures
 
-[../readme/](../readme/) holds them, at 1280 × 800 (the Make English subtitles page taller, to
-show it whole): Kura's own screens rendered from its tests,
-with the tests' titles swapped for made-up ones. No real series, artwork or video is in any of
-them: posters are Kura's placeholders and the player's picture is a stand-in. Every picture of
-Kura that goes public keeps to that. To refresh them, ask Claude. `download.svg` is the README's
-download button, Cinema's amber pill with its words in Manrope ExtraBold drawn as outlines, so it
-looks the same wherever the README is read.
+[../readme/](../readme/) holds them, at 1280 × 800, about the window as it first opens: Kura's
+own screens rendered from its tests in Cinema's own type, with the tests' titles swapped for
+made-up ones and release groups' tags taken out of the names. No real series, artwork or video is
+in any of them: posters are Kura's placeholders, and the player's picture and a video's stills are
+stand-ins. Every picture of Kura that goes public keeps to that. They're taken again when the
+screens they show change, the window's frame around them included. To refresh them, ask Claude.
+`download.svg` is the README's download button, Cinema's amber pill with its words in Manrope
+ExtraBold drawn as outlines, so it looks the same wherever the README is read.
