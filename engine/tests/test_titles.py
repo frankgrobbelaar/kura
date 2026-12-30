@@ -109,6 +109,37 @@ def test_a_franchise_gathers_what_anilist_ties_together(
     assert bebop["missing"] == 25
 
 
+def test_a_franchise_counts_what_comes_in_episodes_with_its_series(
+    client: TestClient, identified: sqlite3.Connection
+):
+    # A special (or an OVA) TMDB keeps as a show is filed under TV, as a series is: it's listed
+    # and counted with them, and still says what it is.
+    with identified:
+        identified.execute("UPDATE titles SET kind = 'special' WHERE name = 'Cowboy Bebop'")
+
+    bebop = client.get("/franchises").json()[1]
+
+    assert [(t["name"], t["kind"], t["film"]) for t in bebop["titles"]] == [
+        ("Cowboy Bebop", "special", False),
+        ("Cowboy Bebop: The Movie", "movie", True),
+    ]
+    assert bebop["kinds"] == {"series": 1, "movie": 1, "ova": 0, "special": 0}
+
+
+def test_a_franchise_without_a_series_is_led_by_what_comes_in_episodes(
+    client: TestClient, identified: sqlite3.Connection
+):
+    # An OVA in episodes with a film out before it: the OVA leads, as a series would.
+    with identified:
+        identified.execute("UPDATE titles SET kind = 'ova' WHERE name = 'Cowboy Bebop'")
+        identified.execute("UPDATE titles SET released = '1990-01-01' WHERE kind = 'movie'")
+
+    bebop = next(f for f in client.get("/franchises").json() if len(f["titles"]) == 2)
+
+    assert [t["name"] for t in bebop["titles"]] == ["Cowboy Bebop: The Movie", "Cowboy Bebop"]
+    assert (bebop["name"], bebop["id"]) == ("Cowboy Bebop", bebop["titles"][1]["id"])
+
+
 def test_franchises_sort_like_titles(client: TestClient, identified: sqlite3.Connection):
     found = client.get("/franchises", params={"sort": "missing"}).json()
 
@@ -477,3 +508,6 @@ def test_a_special_tmdb_keeps_as_a_film_is_one_video_released_once(
 
     assert (special["kind"], special["film"], special["aired"]) == ("special", True, 0)
     assert (about["started"], about["ended"], about["minutes"]) == ("2000-12-30", None, 63)
+    # One video: counted among the specials, as it's filed.
+    [alone] = client.get("/franchises").json()
+    assert alone["kinds"] == {"series": 0, "movie": 0, "ova": 0, "special": 1}

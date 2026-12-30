@@ -61,9 +61,9 @@ A franchise's page even shows the films and OVAs you have none of, each in its p
 watching for new ones. The Library lays the episodes of your shows along the days they air: the
 last four weeks, so you see what you've missed, and all that's still to come, each saying whether
 you have it. Both show as poster cards or as a list, a row a title, whichever you pick. Kura
-keeps that and the order you pick, a page you go back to is as you left it, and the search
-at the top finds an anime by any name it goes by, an episode by its number or name, and a video
-by its file's name.
+keeps that and the order you pick, a page you go back to is as you left it, and the Library's
+tile takes you back to the title or franchise you were on. The search at the top finds an anime
+by any name it goes by, an episode by its number or name, and a video by its file's name.
 
 ![The Library: your series, with the days their episodes air along the top](docs/readme/library.png)
 

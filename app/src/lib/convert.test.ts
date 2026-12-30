@@ -70,6 +70,7 @@ describe("tree", () => {
     dragonBall.titles = dragonBall.titles.map((title) => ({
       ...title,
       kind: kinds[title.id] ?? "series",
+      film: kinds[title.id] === "movie",
     }));
 
     const [group] = tree(files, [dragonBall]);
@@ -77,6 +78,33 @@ describe("tree", () => {
     expect(group?.titles.map((title) => title.name)).toEqual([
       "Dragon Ball",
       "Dragon Ball Z",
+      "Curse of the Blood Rubies",
+    ]);
+  });
+
+  it("lists what comes in episodes with a franchise's series, whatever it's called", () => {
+    const files = [
+      convertible(1, { titleId: 1, title: "Dragon Ball" }),
+      convertible(2, { titleId: 5, title: "Curse of the Blood Rubies", season: null }),
+      convertible(3, { titleId: 6, title: "Dragon Ball: Origins" }),
+    ];
+    const dragonBall = franchise(1, "Dragon Ball", [
+      [1, "Dragon Ball"],
+      [5, "Curse of the Blood Rubies"],
+      [6, "Dragon Ball: Origins"], // a special TMDB keeps as a show, filed under TV
+    ]);
+    const kinds: Record<number, TitleSummary["kind"]> = { 1: "series", 5: "movie", 6: "special" };
+    dragonBall.titles = dragonBall.titles.map((title) => ({
+      ...title,
+      kind: kinds[title.id] ?? "series",
+      film: kinds[title.id] === "movie",
+    }));
+
+    const [group] = tree(files, [dragonBall]);
+
+    expect(group?.titles.map((title) => title.name)).toEqual([
+      "Dragon Ball",
+      "Dragon Ball: Origins",
       "Curse of the Blood Rubies",
     ]);
   });

@@ -15,6 +15,26 @@ shows these notes when it offers the update.
   Two small buttons beside the order pick which, and Kura remembers it, for the Library and
   for the franchises' pages each, after a restart too. The titles a franchise is missing are
   rows in the list as well, dotted and fainter, and open the same card.
+- The Library's tile brings you back where you were. Open a title or a franchise, go to Home,
+  Settings or anywhere else, and the Library's tile in the nav rail opens that page again, as
+  you left it (the shelf with what you searched for, too), so you needn't find it a second
+  time. From a page of the Library's, the tile leads to the shelf. Kura keeps the place while
+  it's open.
+
+### Changed
+- The search on the Library and on a franchise's page has a line of its own, under the order
+  and the view: beside them it squeezed the row.
+- "Which anime is this?": the search is above the guesses, in one box with them, as the
+  episodes' list has its own. The box keeps one height and scrolls in its place, so what a
+  search finds no longer pushes the search field and the rest of the page about while you
+  type.
+
+### Fixed
+- An OVA or a special that comes in episodes sat under OVAs or Specials in the Library, while
+  Tidy up files it under `TV\`, as any show. It's listed where it's filed now, with the series:
+  in the Library, on its franchise's page and on Convert, and a franchise counts it with them.
+  Its card still says what it is ("Special · 4 episodes"). One that's a single video stays
+  among the OVAs or the specials, as its folder is.
 
 ## 1.13.0 - 2026-12-30
 

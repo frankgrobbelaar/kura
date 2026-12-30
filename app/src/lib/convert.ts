@@ -1,8 +1,8 @@
 /** What the Convert screens work out from the engine's lists: the tree of what can be converted,
  * what a choice adds up to, and how long things take, in words. */
 
-import type { Convertible, FranchiseSummary, Job, RunningJob, Way } from "@/lib/engine";
-import { KIND_ORDER } from "@/lib/kinds";
+import type { Convertible, FranchiseSummary, Job, RunningJob, TitleKind, Way } from "@/lib/engine";
+import { KIND_ORDER, listedAs } from "@/lib/kinds";
 
 /** A season of a title, or its specials, or a film's file. */
 export interface SeasonNode {
@@ -28,6 +28,11 @@ export interface GroupNode {
 }
 
 const OTHERS = "Not matched yet";
+
+/** Where a title comes among its franchise's: by the group it's listed in (`listedAs`). */
+function rank(title: { kind: TitleKind; film: boolean }): number {
+  return KIND_ORDER.indexOf(listedAs(title.kind, title.film));
+}
 
 /**
  * The files by franchise, title and season, in the library's order: franchises as Home sorts them
@@ -57,7 +62,7 @@ export function tree(files: Convertible[], franchises: FranchiseSummary[]): Grou
   const placed = new Set<string>();
   for (const franchise of franchises) {
     const members = [...franchise.titles]
-      .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)) // by type first
+      .sort((a, b) => rank(a) - rank(b)) // by type first, as lists group them
       .map((title) => titles.get(`t${title.id}`))
       .filter((node): node is TitleNode => node !== undefined);
     if (members.length === 0) continue;

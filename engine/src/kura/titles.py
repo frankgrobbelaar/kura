@@ -69,6 +69,14 @@ class Title:
     added: str | None  # when the first of them was found
     gaps: Gaps | None  # None for a film, or a title without an episode list
 
+    @property
+    def listed(self) -> TitleKind:
+        """The kind a title is listed and counted with, which is the folder it's filed under
+        (kura/core/naming.py): what comes in episodes is with the series, whatever it's called
+        (an OVA or a special TMDB keeps as a show is under `TV`), and one video is among its own
+        kind."""
+        return self.kind if self.film else TitleKind.SERIES
+
 
 def titles(conn: sqlite3.Connection, today: date, order: Order = "released") -> list[Title]:
     """Every title the library holds a video of, in the order asked for."""
@@ -173,7 +181,10 @@ def sort_franchises(found: Sequence[Franchise], order: Order) -> list[Franchise]
 
 
 def _franchise(members: list[Title], order: Order) -> Franchise:
-    lead = next((t for t in members if t.kind is TitleKind.SERIES), members[0])
+    """Led by its first series; without one, by the first title that comes in episodes (an OVA or
+    a special TMDB keeps as a show), which is listed as a series is; else by its first title."""
+    in_episodes = [t for t in members if t.listed is TitleKind.SERIES]
+    lead = next((t for t in in_episodes if t.kind is TitleKind.SERIES), (in_episodes or members)[0])
     return Franchise(lead.id, lead.name, tuple(sort_titles(members, order)))
 
 

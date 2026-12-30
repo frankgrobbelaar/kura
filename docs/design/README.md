@@ -49,7 +49,7 @@ private; these snapshots are the shared copy):
 | Overview: every workflow and the Cinema language | [index.html](index.html) |
 | 1.1 Set up in four steps | [screens/01-setup.html](screens/01-setup.html) |
 | 1.2 First scan | [screens/02-scan.html](screens/02-scan.html) |
-| 2.1 Library home | [screens/03-home.html](screens/03-home.html) |
+| 2.1 Home | [screens/03-home.html](screens/03-home.html) |
 | 2.2 A title: gaps, report and history | [screens/04-title.html](screens/04-title.html) |
 | 2.3 The Library: cards or a list | [screens/17-library.html](screens/17-library.html) |
 | 2.4 A franchise: cards or a list | [screens/18-franchise.html](screens/18-franchise.html) |

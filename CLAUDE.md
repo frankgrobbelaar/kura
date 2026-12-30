@@ -197,11 +197,18 @@ Everything decided so far. Don't ask again; change only with the owner.
   address's own order first, as Home's "Most missing first"). While Kura is open, going back to a
   page finds it where it was scrolled, and a title on the season picked with its list where it
   was; with none picked, a title opens on the season of the video Continue watching would play,
-  that video in view.
+  that video in view. From another place, the Library's tile leads back to the page of the
+  Library's that was open last, a title, a franchise or the shelf as it was searched (the owner,
+  2026-12-30: "when we come back to library it must be on the last page we were on, so we dont
+  have to search and go into the item again"); from a page of the Library's it leads to the
+  shelf (Claude's choice: the shelf stays one click away). What's asked of a title (its match,
+  its subtitles) isn't a place to come back to, and Kura forgets the place when it closes.
 - **Cards or a list** (the owner, 2026-12-30, for Maku and Kura: "Also everywhere we see the
   card view, add the ability to see cards or a list please"; of boards 2.3 and 2.4: "Yes build
   it"): the Library's shelf and a franchise's titles show as poster cards or as a list, picked
-  with two icons beside the order (the search, the order, then the view). A row is a title:
+  with two icons beside the order (the order, then the view; the search has a line of its own
+  under them since 2026-12-30, the owner: "the row with the search, sort tabs, etc are too
+  squashed now, move the search onto its own line"). A row is a title:
   its poster small, its name and what it is, then how much of it is there ("287 of 291 · 99%",
   the percent only while something's missing, and a thin bar) and where it stands (missing,
   complete, airing), as its card says them; a film's row is its name and what it is. Each
@@ -249,6 +256,14 @@ Everything decided so far. Don't ask again; change only with the owner.
   for a film, for a whole title's change, for an anime Kura has no list of (no TMDB show), or
   when a list can't be had: then the number boxes, as before. The Tab key stops at the list
   once; the arrow keys, Home and End go along it.
+- **The match screen's search** (the owner, 2026-12-30: "when we search the results appear
+  above the search part, and it loses focus on the search as the results appear. Keep the
+  search above the results and make the results box a fixed height so this does not expand
+  like this"): on "Which anime is this?", the search for another anime is at the top of one
+  box with the guesses, as the episodes' list has its own. The box keeps one height (three
+  guesses' worth) and scrolls in its place, so what's found never moves the field or the page
+  under it; what Kura says instead of a list ("Searching…", nothing found, no guess) is in the
+  box too, and a guess picked by its number brings the box back to its top.
 - **AI and tools** in Settings (the owner, 2026-12-09: "add all the AI models in a new section,
   so we can see all that has been downloaded and not downloaded", "explaining nicely what they
   are used for", "add the official links as well"): everything Kura uses, AI models then tools,
@@ -287,7 +302,15 @@ Everything decided so far. Don't ask again; change only with the owner.
   title is and whether it's one video are two things (`titles.is_film`, the API's `film`), so
   its page reads as a film's where it's one video ("Released", "Its file"). Titles found before
   are put right by migration 35 and as AniList is next asked about each; Tidy up proposes the
-  moves, applied only when the owner says, as ever.
+  moves, applied only when the owner says, as ever. A title is listed where it's filed (the
+  owner, 2026-12-30: "Pokemon Origins is in the TV folder with Kura but in the app it is listed
+  under specials"): an OVA or a special that comes in episodes is with the series in every list
+  grouped by type (the Library, a franchise's page, Convert) and counted with them, its card
+  still saying what it is ("Special · 2013 · 4 episodes"); one that's a single video is among
+  its own kind, as its folder is (`Title.listed` in `kura/titles.py`, `listedAs` in
+  `app/src/lib/kinds.ts`). A title a franchise lacks goes by AniList's count of its episodes.
+  Claude's choice of two, told to the owner: the other was its seasons under `Specials\` or
+  `OVAs\`, which puts shows and single videos in one folder.
 - Only the page scrolls (the owner, 2026-10-11): the nav rail and the page's top (its title, or
   its breadcrumb) stay where they are, and so does a page's own section list beside it. A list
   that can run long inside a panel, as the queue's failed files, keeps to a height and scrolls in

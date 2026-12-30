@@ -10,6 +10,7 @@ import type {
   TitleKind,
   TitleSummary,
 } from "@/lib/engine";
+import { listedAs } from "@/lib/kinds";
 
 /** The engine as tests see it: ready, on a made-up address. */
 export const READY: EngineStatus = {
@@ -177,7 +178,9 @@ export function franchiseOf(titles: TitleSummary[], name?: string): FranchiseSum
   if (!lead) throw new Error("A franchise has a title at least.");
   type Counted = "files" | "aired" | "present" | "missing" | "specialsMissing" | "upcoming";
   const sum = (key: Counted) => titles.reduce((total, title) => total + title[key], 0);
-  const count = (kind: TitleKind) => titles.filter((title) => title.kind === kind).length;
+  // As the engine counts them: by where each is listed, what comes in episodes with the series.
+  const count = (kind: TitleKind) =>
+    titles.filter((title) => listedAs(title.kind, title.film) === kind).length;
   const dates = titles.map((title) => title.released).filter((date) => date !== null);
   return {
     id: lead.id,

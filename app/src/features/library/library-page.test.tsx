@@ -261,6 +261,53 @@ describe("LibraryPage", () => {
     expect(screen.getByText("Special · 2001")).toBeInTheDocument();
   });
 
+  it("lists an OVA or a special that comes in episodes with the series, as it's filed", async () => {
+    // TMDB keeps each as a show: Kura files it under TV, and lists it there too. Its card
+    // still says what it is.
+    const special: TitleSummary = { ...BEBOP, id: 7, kind: "special", name: "Lantern Origins" };
+    const ova: TitleSummary = { ...BEBOP, id: 8, kind: "ova", name: "Harbour Ultimate" };
+    const film: TitleSummary = { ...MOVIE, id: 9, kind: "special", name: "Harbour Lights" };
+    engineWith({
+      "/franchises": [
+        franchiseOf([BEBOP]),
+        franchiseOf([special]),
+        franchiseOf([ova]),
+        franchiseOf([film]),
+      ],
+    });
+    renderLibrary();
+
+    const headings = await screen.findAllByRole("heading", { level: 3 });
+
+    expect(headings.map((heading) => heading.textContent)).toEqual(["Series 3", "Specials 1"]);
+    const series = screen.getByRole("region", { name: "Series 3" });
+    expect(
+      within(series)
+        .getAllByRole("link")
+        .map((card) => card.getAttribute("href")),
+    ).toEqual(["/titles/2", "/titles/7", "/titles/8"]);
+    expect(within(series).getByText("Special · 1998 · 26 episodes")).toBeInTheDocument();
+    expect(within(series).getByText("OVA · 1998 · 26 episodes")).toBeInTheDocument();
+  });
+
+  it("gives the shelf's search a line of its own, under the order and the view", async () => {
+    engineWith();
+    renderLibrary();
+
+    const search = await screen.findByRole("searchbox", { name: "Search the shelf" });
+    const order = screen.getByRole("radiogroup", { name: "Sort by" });
+    const view = screen.getByRole("radiogroup", { name: "View as" });
+
+    // The order and the view stay beside the page's title, with room; the search follows them
+    // on its own, above the shelf it narrows.
+    expect(order.closest("header")).not.toBeNull();
+    expect(view.parentElement).toBe(order.parentElement);
+    expect(search.closest("header")).toBeNull();
+    expect(order.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const shelf = screen.getByRole("region", { name: "Franchises and series" });
+    expect(shelf).toContainElement(search);
+  });
+
   it("finds a franchise by its name or any of its titles', and says when nothing is", async () => {
     engineWith({ "/franchises": [franchiseOf([DBZ, GT]), franchiseOf([BEBOP, MOVIE])] });
     renderLibrary();
@@ -401,6 +448,23 @@ describe("LibraryPage", () => {
     // Rows in a panel, as the list comes, where cards would stand in a grid.
     expect(loading.querySelector(".rounded-20.bg-glass")).not.toBeNull();
     expect(loading.querySelector(".grid")).toBeNull();
+  });
+
+  it("holds the search's line while the shelf loads, so the shelf doesn't jump as it comes", async () => {
+    engineWith({ "/franchises": () => new Promise(() => {}) });
+    renderLibrary();
+
+    const loading = await screen.findByRole("status", { name: "Loading the shelf" });
+
+    // A pill the search's height, on the line the search takes, then the cards' shapes.
+    const search = loading.querySelector(".h-11.rounded-full");
+    const cards = loading.querySelector(".grid");
+    expect(search).not.toBeNull();
+    expect(cards).not.toBeNull();
+    expect(
+      (search as Element).compareDocumentPosition(cards as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("lays the series' episodes along the days they air, under the series", async () => {

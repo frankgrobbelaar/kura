@@ -291,6 +291,99 @@ describe("FranchisePage", () => {
     expect(screen.queryByText("Not in library")).not.toBeInTheDocument();
   });
 
+  it("lists what comes in episodes with the series, whatever it's called, as it's filed", async () => {
+    // An OVA or a special TMDB keeps as a show is filed under TV: it's listed there too, and
+    // one the library lacks by how many episodes AniList says it has.
+    const origins: TitleSummary = {
+      ...DBZ,
+      id: 11,
+      kind: "special",
+      name: "Dragon Ball: Origins",
+      year: 2013,
+      released: "2013-10-02",
+      files: 4,
+      aired: 4,
+      present: 4,
+    };
+    const father: TitleSummary = {
+      ...BATTLE_OF_GODS,
+      id: 12,
+      kind: "special",
+      name: "Bardock: The Father of Goku",
+      year: 1990,
+      released: "1990-10-17",
+    };
+    const plan: MissingTitle = {
+      ...CURSE_OF_THE_BLOOD_RUBIES,
+      anilistId: 907,
+      kind: "ova",
+      name: "Plan to Eradicate the Saiyans",
+      year: 1993,
+      released: "1993-08-06",
+      episodes: 2,
+    };
+    const trunks: MissingTitle = {
+      ...CURSE_OF_THE_BLOOD_RUBIES,
+      anilistId: 987,
+      kind: "special",
+      name: "The History of Trunks",
+      year: 1993,
+      released: "1993-02-24",
+      episodes: 1,
+    };
+    fakeEngine({
+      "/franchises/7": franchiseOf([DRAGON_BALL, DBZ, origins, father]),
+      "/franchises/7/missing": { titles: [plan, trunks], looking: false },
+    });
+    renderWithEngine(<FranchisePage />, "/franchises/7?missing");
+
+    const series = await screen.findByRole("region", { name: "Series 4" });
+    expect(
+      within(series)
+        .getAllByRole("listitem")
+        .map((card) => card.textContent),
+    ).toEqual([
+      expect.stringContaining("Dragon Ball"),
+      expect.stringContaining("Dragon Ball Z"),
+      expect.stringMatching(
+        /Not in library.*Plan to Eradicate the Saiyans.*OVA · 1993 · 2 episodes/,
+      ),
+      expect.stringMatching(/Dragon Ball: Origins.*Special · 2013 · 4 episodes/),
+    ]);
+    const specials = screen.getByRole("region", { name: "Specials 2" });
+    expect(
+      within(specials)
+        .getAllByRole("listitem")
+        .map((card) => card.textContent),
+    ).toEqual([
+      expect.stringMatching(/Bardock: The Father of Goku.*Special · 1990$/),
+      expect.stringMatching(/Not in library.*The History of Trunks.*Special · 1993$/),
+    ]);
+    expect(screen.queryByRole("region", { name: /OVAs/ })).not.toBeInTheDocument();
+  });
+
+  it("gives the titles' search a line of its own, under the order and the view", async () => {
+    fakeEngine({
+      "/franchises/7": DRAGON_BALL_FRANCHISE,
+      "/franchises/7/missing": { titles: [KAI], looking: false },
+    });
+    renderWithEngine(<FranchisePage />, "/franchises/7");
+
+    const search = await screen.findByRole("searchbox", { name: "Search Dragon Ball" });
+    const order = screen.getByRole("radiogroup", { name: "Sort by" });
+    const row = order.parentElement;
+
+    // The order, the view and Missing titles share the heading's line; the search follows on
+    // its own.
+    expect(row).toContainElement(screen.getByRole("radiogroup", { name: "View as" }));
+    expect(row).toContainElement(await screen.findByRole("button", { name: "Missing titles 1" }));
+    expect(row).not.toContainElement(search);
+    expect(order.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.closest("label")?.parentElement).toBe(
+      screen.getByRole("region", { name: "Titles" }),
+    );
+  });
+
   it("shows its titles as a list when List is picked, the ones it lacks as rows too", async () => {
     fakeEngine({
       "/franchises/7": DRAGON_BALL_FRANCHISE,
@@ -557,6 +650,26 @@ describe("FranchisePage", () => {
     // Under the header's shape, rows in a panel where cards would stand in a grid.
     expect(loading.querySelector(".rounded-20.bg-glass")).not.toBeNull();
     expect(loading.querySelector(".grid")).toBeNull();
+  });
+
+  it("holds the search's line while it loads, so the titles don't jump as they come", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    renderWithEngine(<FranchisePage />, "/franchises/7");
+
+    const loading = await screen.findByRole("status", { name: "Loading the franchise" });
+
+    // A pill the search's height, on the line the search takes, then the cards' shapes.
+    const search = loading.querySelector(".h-11.rounded-full");
+    const cards = loading.querySelector(".grid");
+    expect(search).not.toBeNull();
+    expect(cards).not.toBeNull();
+    expect(
+      (search as Element).compareDocumentPosition(cards as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("says when the engine couldn't find it", async () => {

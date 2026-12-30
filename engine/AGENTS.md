@@ -43,7 +43,8 @@ Start with [../AGENTS.md](../AGENTS.md) and [../CLAUDE.md](../CLAUDE.md).
   is filed under (`kura/core/naming.py`: what comes in episodes goes under `TV`);
   `titles.is_film` says whether it's one video with no episodes, as a film is and as an OVA or
   a special TMDB keeps among its films is. Ask the one that fits, never `kind == "movie"` for
-  both.
+  both. Where a title is listed and counted follows its folder (`Title.listed`): what comes in
+  episodes is with the series, whatever it's called, and one video is among its own kind.
 - Long jobs (scans, conversions) report their stage, percentage and time left, can pause, and pick
   up where they stopped after a restart or a crash.
 - Kura runs on other people's PCs too: work on the graphics card uses what this PC has, never one

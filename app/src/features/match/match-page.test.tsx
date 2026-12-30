@@ -400,6 +400,77 @@ describe("MatchPage", () => {
     expect(screen.getByRole("heading", { name: "Found" })).toBeInTheDocument();
   });
 
+  it("keeps the search above the guesses, where what's found can't push it about", async () => {
+    fakeEngine({
+      "/review": QUEUE,
+      "/review/3/search": [{ ...TRIGUN, anilistId: 99, title: "Trigun Stampede", confidence: 70 }],
+    });
+    renderMatch();
+    const search = await screen.findByRole("searchbox", { name: "Search for the right anime" });
+    const below = (found: HTMLElement) =>
+      Boolean(search.compareDocumentPosition(found) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(below(screen.getByRole("radiogroup", { name: "Pick the anime" }))).toBe(true);
+    expect(search).toHaveAttribute("placeholder", "Search for the anime by name");
+
+    search.focus();
+    fireEvent.change(search, { target: { value: "Trigun Stampede" } });
+    // The owner types on while Kura asks, and once what's found is listed.
+    expect(below(await screen.findByText("Searching…"))).toBe(true);
+    expect(search).toHaveFocus();
+    await screen.findByRole("radio", { name: /Trigun Stampede/ });
+    expect(below(screen.getByRole("radiogroup", { name: "Pick the anime" }))).toBe(true);
+    expect(search).toHaveFocus();
+  });
+
+  it("lists the guesses and what's found in one box that keeps its height", async () => {
+    const stampede = { ...TRIGUN, anilistId: 99, title: "Trigun Stampede", confidence: 70 };
+    fakeEngine({ "/review": QUEUE, "/review/3/search": [stampede] });
+    renderMatch();
+    const search = await screen.findByRole("searchbox", { name: "Search for the right anime" });
+
+    // One box of a set height that scrolls in its place: nothing under it moves as the guesses
+    // give way to the search, to what it found, or to nothing found.
+    const box = screen.getByRole("radiogroup", { name: "Pick the anime" }).parentElement;
+    if (!box) throw new Error("The guesses are in a box.");
+    expect(box).toHaveClass("h-90", "overflow-y-auto");
+
+    box.scrollTop = 120;
+    fireEvent.change(search, { target: { value: "Trigun Stampede" } });
+    expect((await screen.findByText("Searching…")).parentElement).toBe(box);
+    await screen.findByRole("radio", { name: /Trigun Stampede/ });
+    expect(screen.getByRole("radiogroup", { name: "Pick the anime" }).parentElement).toBe(box);
+    expect(box.scrollTop).toBe(0); // what's found is read from its top
+  });
+
+  it("says nothing was found, or that Kura has no guess, inside the box", async () => {
+    fakeEngine({ "/review": [{ ...waiting(3, 3), guesses: [] }], "/review/3/search": [] });
+    renderMatch();
+    const search = await screen.findByRole("searchbox", { name: "Search for the right anime" });
+
+    const none = screen.getByText("Kura has no guess for this one. Search for it by name.");
+    const box = none.parentElement;
+    expect(box).toHaveClass("h-90", "overflow-y-auto");
+
+    fireEvent.change(search, { target: { value: "Trigun" } });
+    const nothing = await screen.findByText(/^Nothing by that name\./);
+    expect(nothing.parentElement).toBe(box);
+  });
+
+  it("goes back to the top of the box when a guess is picked by its number", async () => {
+    fakeEngine({ "/review": QUEUE });
+    renderMatch();
+    const guesses = await screen.findByRole("radiogroup", { name: "Pick the anime" });
+    const box = guesses.parentElement;
+    if (!box) throw new Error("The guesses are in a box.");
+    box.scrollTop = 120;
+
+    fireEvent.keyDown(window, { key: "2" });
+
+    expect(await screen.findByRole("radio", { name: /Cowboy Bebop/ })).toBeChecked();
+    expect(box.scrollTop).toBe(0);
+  });
+
   it("skips to the next file, and leaves out what isn't anime", async () => {
     const fetch = fakeEngine({ "/review": QUEUE, "POST /review/4/ignore": null });
     renderMatch();

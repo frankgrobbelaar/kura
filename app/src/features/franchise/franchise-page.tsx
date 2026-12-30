@@ -11,6 +11,7 @@ import {
   ListHeadSkeleton,
   Loading,
   RowsSkeleton,
+  SearchSkeleton,
 } from "@/components/skeleton";
 import { keepSort, keptSort, SortControl } from "@/components/sort-control";
 import { StatusShape } from "@/components/status";
@@ -39,7 +40,7 @@ import {
   useTitleAbout,
 } from "@/lib/engine";
 import { useKeptScroll } from "@/lib/kept";
-import { episodeCount, kindCount, kindWord } from "@/lib/kinds";
+import { episodeCount, kindCount, kindWord, listedAs } from "@/lib/kinds";
 import { matches } from "@/lib/search";
 import { share } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -94,6 +95,7 @@ export function FranchisePage() {
           <HeaderSkeleton />
           <div className="flex flex-col gap-4">
             <ListHeadSkeleton />
+            <SearchSkeleton />
             {view === "list" ? <RowsSkeleton count={6} /> : <CardsSkeleton count={8} />}
           </div>
         </Loading>
@@ -138,15 +140,6 @@ export function FranchisePage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {(all.length > 1 || query) && (
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                label={`Search ${found.name}`}
-                placeholder={`Search ${all.length} titles`}
-                className="w-56"
-              />
-            )}
             <SortControl value={sort} onChange={setSort} />
             <ViewControl value={view} onChange={setView} />
             {offered && (
@@ -162,6 +155,15 @@ export function FranchisePage() {
             )}
           </div>
         </div>
+        {/* On a line of its own: beside the order and the view it squeezed them. */}
+        {(all.length > 1 || query) && (
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            label={`Search ${found.name}`}
+            placeholder={`Search ${all.length} titles`}
+          />
+        )}
         {items.length === 0 ? (
           <NoMatches>
             No title in {found.name} goes by “{query.trim()}”.
@@ -205,8 +207,12 @@ function shelved(titles: TitleSummary[], lacking: MissingTitle[], sort: TitleSor
   return [...held, ...missing].sort(sort === "name" ? byName : byRelease);
 }
 
+/** A title's name and release, and the group it's listed in (`listedAs`): what comes in episodes
+ * with the series. A title the library lacks has no file to tell by, so one AniList gives more
+ * than one episode goes with the series, as it would be filed. */
 function facts(title: TitleSummary | MissingTitle) {
-  return { kind: title.kind, name: title.name, released: title.released };
+  const film = "film" in title ? title.film : title.kind === "movie" || (title.episodes ?? 1) <= 1;
+  return { kind: listedAs(title.kind, film), name: title.name, released: title.released };
 }
 
 function byName(a: Shelved, b: Shelved): number {

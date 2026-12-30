@@ -114,7 +114,7 @@ class FranchiseSummary(ApiModel):
     id: int  # its lead title's: the first series to air, or else the first title
     name: str
     released: str | None  # its first release
-    kinds: KindCounts
+    kinds: KindCounts  # by where each is listed: what comes in episodes with the series
     has_poster: bool  # its lead's
     airing: bool  # any of it
     files: int
@@ -454,7 +454,7 @@ def _summary(found: Title) -> TitleSummary:
 def _franchise(found: titles.Franchise) -> FranchiseSummary:
     members = [_summary(title) for title in found.titles]
     lead = next(member for member in members if member.id == found.id)
-    kinds = {kind: sum(1 for m in members if m.kind is kind) for kind in TitleKind}
+    kinds = {kind: sum(1 for t in found.titles if t.listed is kind) for kind in TitleKind}
     return FranchiseSummary(
         id=found.id,
         name=found.name,

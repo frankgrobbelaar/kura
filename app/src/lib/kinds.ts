@@ -11,6 +11,13 @@ const WORDS: Record<TitleKind, { full: string; short: string; one: string; many:
 /** The order lists group titles in (the owner, 2026-10-13): series, movies, OVAs, specials. */
 export const KIND_ORDER: readonly TitleKind[] = ["series", "movie", "ova", "special"];
 
+/** The group a title is listed in, which is the folder it's filed under: what comes in episodes
+ * is with the series, whatever it's called (an OVA or a special TMDB keeps as a show is under
+ * TV), and one video is among its own kind. */
+export function listedAs(kind: TitleKind, film: boolean): TitleKind {
+  return film ? kind : "series";
+}
+
 /** A group's heading: "Series", "Movies", "OVAs" or "Specials". */
 export function kindHeading(kind: TitleKind): string {
   const many = WORDS[kind].many;

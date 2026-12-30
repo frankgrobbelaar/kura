@@ -173,7 +173,9 @@ the show's specials on the day it first aired, or by its own name ("Special 06 -
 Trunks"), several in one file too; otherwise it's a title of its own, called an OVA or a special
 as AniList calls it however TMDB keeps it (`kind_for`): one that's one video is often a film
 there, which makes it one video with no episodes (`titles.is_film`, the API's `film`), not a
-movie. Titles AniList ties together
+movie. Lists group a title, and a franchise counts it (`kinds`), where it's filed
+(`Title.listed`): one that comes in episodes with the series, as it's under `TV`, still called
+an OVA or a special on its card. Titles AniList ties together
 by story (sequels, prequels, alternative versions, films, side stories) make a franchise
 (`kura/core/franchise.py`): the Library shows each franchise as one card with a page of its own (an
 entry matched before Kura kept these links is asked about at the next scan). The rest of each

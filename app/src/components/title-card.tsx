@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Poster } from "@/components/poster";
 import { StatusShape } from "@/components/status";
 import type { FranchiseSummary, TitleKind, TitleSummary } from "@/lib/engine";
-import { episodeCount, files, kindCount, kindWord } from "@/lib/kinds";
+import { episodeCount, files, kindCount, kindWord, listedAs } from "@/lib/kinds";
 import { share } from "@/lib/share";
 
 /** How much of something is there: a title, or a franchise's titles together. */
@@ -108,19 +108,23 @@ export function titleFacts(title: TitleSummary): string {
  * specials, or a franchise (several series, or films alone). */
 export function shelfKind(franchise: FranchiseSummary): TitleKind | "franchise" {
   const [only, ...more] = franchise.titles;
-  if (only && more.length === 0) return only.kind;
-  const series = franchise.titles.filter((title) => title.kind === "series");
-  return series.length === 1 ? "series" : "franchise";
+  if (only && more.length === 0) return listedAs(only.kind, only.film);
+  return inEpisodes(franchise).length === 1 ? "series" : "franchise";
+}
+
+/** A franchise's titles that come in episodes: its series, as they're listed and filed. */
+function inEpisodes(franchise: FranchiseSummary): TitleSummary[] {
+  return franchise.titles.filter((title) => listedAs(title.kind, title.film) === "series");
 }
 
 export function franchiseFacts(franchise: FranchiseSummary): string {
-  const series = franchise.titles.filter((title) => title.kind === "series");
+  const series = inEpisodes(franchise);
   const [one] = series;
   const others = (["movie", "ova", "special"] as const)
     .filter((kind) => franchise.kinds[kind] > 0)
     .map((kind) => kindCount(kind, franchise.kinds[kind]));
   if (one && series.length === 1) {
-    return [kindWord("series"), episodeCount(one.aired), ...others].join(" · ");
+    return [kindWord(one.kind), episodeCount(one.aired), ...others].join(" · ");
   }
   const all = series.length > 0 ? [kindCount("series", series.length), ...others] : others;
   return ["Franchise", ...all].join(" · ");
