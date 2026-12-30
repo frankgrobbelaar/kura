@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShelfCard } from "@/components/title-card";
+import { keepView, keptView } from "@/components/view-control";
 import {
   EngineProvider,
   type FranchiseMissing,
@@ -290,6 +291,79 @@ describe("FranchisePage", () => {
     expect(screen.queryByText("Not in library")).not.toBeInTheDocument();
   });
 
+  it("shows its titles as a list when List is picked, the ones it lacks as rows too", async () => {
+    fakeEngine({
+      "/franchises/7": DRAGON_BALL_FRANCHISE,
+      "/franchises/7/missing": { titles: [KAI, GINGA_PATROL], looking: false },
+    });
+    renderWithEngine(<FranchisePage />, "/franchises/7?missing");
+
+    // Cards, till a list is asked for.
+    expect(await screen.findByRole("radio", { name: "Cards" })).toBeChecked();
+    screen.getByRole("radio", { name: "List" }).click();
+
+    // A row starts with its name, then what it is, how much is there and where it stands.
+    const series = await screen.findByRole("region", { name: "Series 4" });
+    expect(
+      within(series)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      "Dragon BallTV series · 1986 · 153 episodes150 of 153 · 98%3 missing",
+      "Dragon Ball ZTV series · 1989 · 291 episodes291 of 291Complete",
+      "Dragon Ball Z KaiTV series · 2009 · 97 episodesNot in library",
+      "Dragon Ball Super: Ginga PatrolTV seriesComing",
+    ]);
+    // A film has no count: its row is its name and what it is.
+    const movies = screen.getByRole("region", { name: "Movies 1" });
+    expect(within(movies).getByRole("listitem")).toHaveTextContent(
+      /^Dragon Ball Z: Battle of GodsMovie · 2013$/,
+    );
+    expect(within(series).getByRole("link", { name: /^Dragon BallTV/ })).toHaveAttribute(
+      "href",
+      "/titles/7",
+    );
+    // Kura has no page for a title it doesn't have: its row opens what AniList knows of it.
+    expect(screen.queryByRole("link", { name: /Kai|Ginga/ })).not.toBeInTheDocument();
+    screen.getByRole("button", { name: "Dragon Ball Z Kai: not in library" }).click();
+    expect(await screen.findByRole("dialog", { name: "Dragon Ball Z Kai" })).toBeInTheDocument();
+  });
+
+  it("keeps the view picked for every franchise's page, apart from the Library's", async () => {
+    fakeEngine({
+      "/franchises/7": DRAGON_BALL_FRANCHISE,
+      "/franchises/8": franchiseOf([DBZ, BATTLE_OF_GODS]),
+    });
+    // The Library as a list leaves a franchise's page as cards.
+    keepView("library", "list");
+    renderWithEngine(<FranchisePage />, "/franchises/7");
+    expect(await screen.findByRole("radio", { name: "Cards" })).toBeChecked();
+    screen.getByRole("radio", { name: "List" }).click();
+    await screen.findByRole("link", { name: /^Dragon BallTV/ });
+    cleanup();
+
+    renderWithEngine(<FranchisePage />, "/franchises/8");
+
+    expect(await screen.findByRole("radio", { name: "List" })).toBeChecked();
+    expect(screen.getByRole("link", { name: /^Dragon Ball ZTV/ })).toHaveTextContent(
+      /^Dragon Ball ZTV series · 1989 · 291 episodes291 of 291Complete$/,
+    );
+    expect(keptView("library")).toBe("list");
+  });
+
+  it("lists every type in one list when what's missing or new comes first", async () => {
+    fakeEngine({ "/franchises/7": DRAGON_BALL_FRANCHISE });
+    renderWithEngine(<FranchisePage />, "/franchises/7");
+    (await screen.findByRole("radio", { name: "List" })).click();
+    await screen.findByRole("link", { name: /^Dragon BallTV/ });
+
+    screen.getByRole("radio", { name: "Most missing" }).click();
+
+    expect(await screen.findByText("3 titles · most missing first")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(3);
+  });
+
   it("finds titles by name, the ones it lacks too, and keeps the search with them", async () => {
     fakeEngine({
       "/franchises/7": DRAGON_BALL_FRANCHISE,
@@ -468,6 +542,21 @@ describe("FranchisePage", () => {
     expect(
       await screen.findByRole("status", { name: "Loading the franchise" }),
     ).toBeInTheDocument();
+  });
+
+  it("holds a list's place with rows while it loads", async () => {
+    keepView("franchise", "list");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    renderWithEngine(<FranchisePage />, "/franchises/7");
+
+    const loading = await screen.findByRole("status", { name: "Loading the franchise" });
+
+    // Under the header's shape, rows in a panel where cards would stand in a grid.
+    expect(loading.querySelector(".rounded-20.bg-glass")).not.toBeNull();
+    expect(loading.querySelector(".grid")).toBeNull();
   });
 
   it("says when the engine couldn't find it", async () => {

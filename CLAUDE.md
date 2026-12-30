@@ -32,7 +32,8 @@ the library at a glance and a poster of the owner's choosing. Kura 0.1.0, the fi
 went out on 2026-10-12, and 1.0.0, the first meant for everyday use, on 2026-10-18;
 CHANGELOG.md has every release since. Since 1.0, details open as a card with a picture from the
 episode (What's next, 14), one video's match is changed from its menu (15), and "Which anime is
-this?" lists a show's episodes and specials to pick a video's from (16). Everything in
+this?" lists a show's episodes and specials to pick a video's from (16), and the Library's
+shelf and a franchise's titles show as cards or as a list (17). Everything in
 [What's next](#whats-next) is built.
 
 ## Ground rules
@@ -197,6 +198,21 @@ Everything decided so far. Don't ask again; change only with the owner.
   page finds it where it was scrolled, and a title on the season picked with its list where it
   was; with none picked, a title opens on the season of the video Continue watching would play,
   that video in view.
+- **Cards or a list** (the owner, 2026-12-30, for Maku and Kura: "Also everywhere we see the
+  card view, add the ability to see cards or a list please"; of boards 2.3 and 2.4: "Yes build
+  it"): the Library's shelf and a franchise's titles show as poster cards or as a list, picked
+  with two icons beside the order (the search, the order, then the view). A row is a title:
+  its poster small, its name and what it is, then how much of it is there ("287 of 291 · 99%",
+  the percent only while something's missing, and a thin bar) and where it stands (missing,
+  complete, airing), as its card says them; a film's row is its name and what it is. Each
+  type's rows share a panel under the type's heading, Coming up before the series' rows, and
+  an order that looks across types is one panel. A title a franchise lacks is a dotted,
+  fainter row that opens the same card as its placeholder does. Claude's choices, put to the
+  owner with the boards: cards are what a page opens as till the list is picked; the choice
+  is kept as the order is, after a restart too, the Library's and the franchises' pages'
+  apart; and Home's Continue watching, the Library's Coming up, the scan's "Found so far" and
+  "Choose a poster" stay as they are, as they aren't lists of the library's titles to look
+  through.
 - **Links** (the owner, 2026-12-09, for Maku and Kura: "the ability to add some links to the
   library items"): a title's About ends with its pages on AniList and TMDB and the owner's own
   links after them, in their order, each opened in the browser; "Edit links" ("Add a link" while
@@ -482,7 +498,7 @@ Everything decided so far. Don't ask again; change only with the owner.
   when it does (the default), or always one: "Same as Windows", "Light" or "Dark" in Settings ›
   General. The shell keeps the choice and makes the window in it, so the page is right from its
   first frame.
-- Canvases: [Kura Workflows](https://claude.ai/artifact/XgGkfpW6doBUPcnrPqrbxb) (17 boards, the source
+- Canvases: [Kura Workflows](https://claude.ai/artifact/XgGkfpW6doBUPcnrPqrbxb) (19 boards, the source
   of truth for screens), the [options record](https://claude.ai/artifact/NWe6abnPRYCn6BGTVK25za),
   [Kura Light Mode Options](https://claude.ai/artifact/7Bdz7CoKjBbV8JrSLXfu4y) (Paper's Home
   and queue, the same in Cinema's dark beside them, and the two lights not chosen),
@@ -703,6 +719,10 @@ Everything decided so far. Don't ask again; change only with the owner.
     this?", the show's episodes or specials to pick from, the missing ones first, several
     ticked for a file that holds more than one, or one part of one with the next file as its
     other part, and "None of these" for an extra: done.
+17. Cards or a list (2026-12-30), boards 2.3 and 2.4 of the Kura Workflows canvas, the
+    owner's "Yes build it" (Decisions › Cards or a list): the view's two icons beside the
+    order on the Library and a franchise's page, a row saying what its card says, the titles
+    a franchise lacks as dotted rows, rows where the list loads, and the choice kept: done.
 
 Licences, all settled (the owner, 2026-10-14). ffmpeg: Kura doesn't ship it; the first run
 downloads an LGPL build (LGPL-3.0-or-later: BtbN builds with version 3) from the source

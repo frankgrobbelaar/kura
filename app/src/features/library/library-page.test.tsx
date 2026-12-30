@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { keepView } from "@/components/view-control";
 import {
   type ComingEpisode,
   EngineProvider,
@@ -291,6 +292,115 @@ describe("LibraryPage", () => {
     (await screen.findByRole("link", { name: /Dragon Ball Z/ })).click();
 
     expect(await screen.findByText("A title")).toBeInTheDocument();
+  });
+
+  it("shows the shelf as a list when List is picked, a row saying what its card says", async () => {
+    engineWith();
+    renderLibrary();
+
+    // Cards, till a list is asked for.
+    expect(await screen.findByRole("radio", { name: "Cards" })).toBeChecked();
+    screen.getByRole("radio", { name: "List" }).click();
+
+    // A row starts with its name, then what it is, how much is there and where it stands.
+    const franchise = await screen.findByRole("link", { name: /^Dragon Ball Z/ });
+    expect(franchise).toHaveTextContent(
+      /^Dragon Ball ZFranchise · 2 series574 of 582 · 99%8 missing$/,
+    );
+    expect(franchise).toHaveAttribute("href", "/franchises/1");
+    const series = screen.getByRole("link", { name: /^Cowboy BebopTV/ });
+    expect(series).toHaveTextContent(
+      /^Cowboy BebopTV series · 1998 · 26 episodes26 of 26Complete$/,
+    );
+    expect(series).toHaveAttribute("href", "/titles/2");
+    // A film has no count: its row is its name and what it is.
+    expect(screen.getByRole("link", { name: /^Cowboy Bebop: The Movie/ })).toHaveTextContent(
+      /^Cowboy Bebop: The MovieMovie · 2001$/,
+    );
+    expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+    // By type still, each list under its heading.
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(["Franchises 1", "Series 1", "Movies 1"]);
+  });
+
+  it("keeps the view picked, opening as it was left next time too", async () => {
+    engineWith();
+    renderLibrary();
+    (await screen.findByRole("radio", { name: "List" })).click();
+    await screen.findByRole("link", { name: /^Dragon Ball Z/ });
+    cleanup();
+
+    renderLibrary();
+
+    expect(await screen.findByRole("link", { name: /^Dragon Ball Z/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+
+    // And back to cards, a card saying where it stands over its poster.
+    screen.getByRole("radio", { name: "Cards" }).click();
+    expect(
+      await screen.findByRole("link", { name: /^8 missing\s*Dragon Ball Z/ }),
+    ).toBeInTheDocument();
+    cleanup();
+
+    renderLibrary();
+    expect(await screen.findByRole("radio", { name: "Cards" })).toBeChecked();
+  });
+
+  it("keeps Coming up under the series' heading in a list too, before their rows", async () => {
+    engineWith({ "/coming": COMING });
+    renderLibrary();
+    (await screen.findByRole("radio", { name: "List" })).click();
+
+    const row = await screen.findByRole("link", { name: /^Cowboy BebopTV/ });
+    const coming = screen.getByRole("region", { name: "Coming up" });
+    const series = screen.getByRole("heading", { level: 3, name: /^Series/ });
+
+    expect(series.compareDocumentPosition(coming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(coming.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("lists everything in one list when the order looks across types", async () => {
+    engineWith();
+    renderLibrary("/library?sort=added");
+    (await screen.findByRole("radio", { name: "List" })).click();
+
+    await screen.findByRole("link", { name: /^Dragon Ball Z/ });
+
+    expect(screen.queryAllByRole("heading", { level: 3 })).toEqual([]);
+    expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("narrows the list with the shelf's search, as it does the cards", async () => {
+    engineWith();
+    renderLibrary();
+    (await screen.findByRole("radio", { name: "List" })).click();
+    await screen.findByRole("link", { name: /^Dragon Ball Z/ });
+    const search = screen.getByRole("searchbox", { name: "Search the shelf" });
+
+    fireEvent.change(search, { target: { value: "movie" } });
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /^Dragon Ball Z/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: /^Cowboy Bebop: The Movie/ })).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "Trigun" } });
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "No anime on the shelf goes by “Trigun”.",
+    );
+  });
+
+  it("holds the list's place with rows while the shelf loads", async () => {
+    keepView("library", "list");
+    engineWith({ "/franchises": () => new Promise(() => {}) });
+    renderLibrary();
+
+    const loading = await screen.findByRole("status", { name: "Loading the shelf" });
+
+    // Rows in a panel, as the list comes, where cards would stand in a grid.
+    expect(loading.querySelector(".rounded-20.bg-glass")).not.toBeNull();
+    expect(loading.querySelector(".grid")).toBeNull();
   });
 
   it("lays the series' episodes along the days they air, under the series", async () => {

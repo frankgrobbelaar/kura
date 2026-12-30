@@ -73,6 +73,16 @@ and [../CLAUDE.md](../CLAUDE.md).
   (`film`) are two things: an OVA or a special can be one video, as a film is, with no episodes.
   Words for one video ("Released", "Its file", "The special" in Continue watching, a card
   without a count) follow `film`, never `kind === "movie"`.
+- A list of titles shows as poster cards or as a list (boards 2.3 and 2.4): `TitleGroups`
+  (`components/title-groups.tsx`) is given the view and each title as a `card` and as a `row`,
+  and lays either out under the same headings, a group's rows in one glass panel with a rule
+  between them. `ViewControl` sits right after the sort, and the choice is kept as the order
+  is (`useKeptView`, `keptView` and `keepView` in `components/view-control.tsx`; the
+  Library's and the franchises' pages' apart, cards till a list is picked). A row
+  (`components/title-row.tsx`: `ROW`, `RowWords`, `RowEnd`, `RowTag`) says what its card says,
+  from the same words (`tagOf`, `titleFacts`, `franchiseFacts` in `components/title-card.tsx`),
+  and a title a franchise lacks is a row too (`MissingRow`). The loading shape follows the
+  view (`RowsSkeleton`), and so does what `useKeptScroll` is told the page shows.
 - Home is the library in numbers, Continue watching and what needs the owner. The anime are the
   Library's (`features/library/`, right under Home in the nav rail): the shelf, franchises first,
   its search and order kept in its address (`?q=`, `?sort=`, so Home's "Most missing first" opens

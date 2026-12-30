@@ -5,11 +5,18 @@ import { Breadcrumb, LIBRARY } from "@/components/breadcrumb";
 import { EngineProblem } from "@/components/engine-problem";
 import { Poster } from "@/components/poster";
 import { NoMatches, SearchField, useAddressSearch } from "@/components/search-field";
-import { CardsSkeleton, HeaderSkeleton, ListHeadSkeleton, Loading } from "@/components/skeleton";
+import {
+  CardsSkeleton,
+  HeaderSkeleton,
+  ListHeadSkeleton,
+  Loading,
+  RowsSkeleton,
+} from "@/components/skeleton";
 import { keepSort, keptSort, SortControl } from "@/components/sort-control";
 import { StatusShape } from "@/components/status";
 import { TitleCard } from "@/components/title-card";
-import { byKind, CardGrid, groupsByType, orderWords, together } from "@/components/title-groups";
+import { byKind, groupsByType, orderWords, TitleGroups, together } from "@/components/title-groups";
+import { ROW, RowEnd, RowTag, RowWords, TitleRow } from "@/components/title-row";
 import {
   Dialog,
   DialogBody,
@@ -18,6 +25,7 @@ import {
   DialogPicture,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useKeptView, ViewControl } from "@/components/view-control";
 import {
   type FranchiseSummary,
   type MissingTitle,
@@ -41,12 +49,12 @@ type Shelved =
   | { kind: TitleKind; name: string; released: string | null; title: TitleSummary }
   | { kind: TitleKind; name: string; released: string | null; missing: MissingTitle };
 
-/** A franchise: its series, films, OVAs and specials, by type and oldest release first unless the
- * owner picks another order, each leading to its own page. "Missing titles" puts in among them
- * the ones AniList ties to the franchise that the library has no part of. The address keeps
- * whether they're in (`?missing`, as a title's own "Missing titles" leads here) and the search,
- * and the order picked is kept for every franchise's page, so going back to the page finds it
- * as it was left, where it was scrolled. */
+/** A franchise: its series, films, OVAs and specials, as poster cards or as a list, by type and
+ * oldest release first unless the owner picks another order, each leading to its own page.
+ * "Missing titles" puts in among them the ones AniList ties to the franchise that the library
+ * has no part of. The address keeps whether they're in (`?missing`, as a title's own "Missing
+ * titles" leads here) and the search, and the order and the view picked are kept for every
+ * franchise's page, so going back to the page finds it as it was left, where it was scrolled. */
 export function FranchisePage() {
   const { id } = useParams();
   const [address, setAddress] = useSearchParams();
@@ -56,6 +64,7 @@ export function FranchisePage() {
     setSortNow(next);
   };
   const [query, setQuery] = useAddressSearch();
+  const [view, setView] = useKeptView("franchise");
   const whole = address.has("missing");
   const setWhole = (on: boolean) =>
     setAddress(
@@ -69,7 +78,10 @@ export function FranchisePage() {
     );
   const franchise = useFranchise(Number(id), sort);
   const missing = useFranchiseMissing(Number(id));
-  useKeptScroll(`${sort} ${query} ${whole}`, franchise.data !== undefined && !missing.isPending);
+  useKeptScroll(
+    `${sort} ${query} ${whole} ${view}`,
+    franchise.data !== undefined && !missing.isPending,
+  );
   // A title the library lacks, opened to say what AniList knows of it.
   const [opened, setOpened] = useState<MissingTitle | null>(null);
 
@@ -82,7 +94,7 @@ export function FranchisePage() {
           <HeaderSkeleton />
           <div className="flex flex-col gap-4">
             <ListHeadSkeleton />
-            <CardsSkeleton count={8} />
+            {view === "list" ? <RowsSkeleton count={6} /> : <CardsSkeleton count={8} />}
           </div>
         </Loading>
       </>
@@ -136,6 +148,7 @@ export function FranchisePage() {
               />
             )}
             <SortControl value={sort} onChange={setSort} />
+            <ViewControl value={view} onChange={setView} />
             {offered && (
               <>
                 <span aria-hidden="true" className="h-6 w-px bg-edge" />
@@ -154,8 +167,9 @@ export function FranchisePage() {
             No title in {found.name} goes by “{query.trim()}”.
           </NoMatches>
         ) : (
-          <CardGrid
+          <TitleGroups
             groups={groupsByType(sort) ? byKind(items) : together(items)}
+            view={view}
             keyOf={(item) =>
               "title" in item ? item.title.id : `missing ${item.missing.anilistId}`
             }
@@ -164,6 +178,13 @@ export function FranchisePage() {
                 <TitleCard title={item.title} />
               ) : (
                 <MissingCard title={item.missing} onOpen={() => setOpened(item.missing)} />
+              )
+            }
+            row={(item) =>
+              "title" in item ? (
+                <TitleRow title={item.title} />
+              ) : (
+                <MissingRow title={item.missing} onOpen={() => setOpened(item.missing)} />
               )
             }
           />
@@ -344,6 +365,40 @@ function MissingCard({ title, onOpen }: { title: MissingTitle; onOpen: () => voi
         </span>
         <span className="truncate text-12 text-fg-faint">{missingFacts(title)}</span>
       </span>
+    </button>
+  );
+}
+
+/** The same title in a list: a row, its poster's place small and dotted, the cover dimmed in
+ * it, its name fainter than the library's own. */
+function MissingRow({ title, onOpen }: { title: MissingTitle; onOpen: () => void }) {
+  const cover = useCover(title.cover);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${title.name}: ${title.coming ? "coming" : "not in library"}`}
+      className={cn(ROW, "cursor-pointer text-left")}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative aspect-[2/3] w-8 shrink-0 overflow-hidden rounded-6 border-2 border-dotted",
+          title.coming ? "border-missing/40" : "border-missing",
+        )}
+      >
+        {cover && (
+          <img src={cover} alt="" className="absolute inset-0 size-full object-cover opacity-40" />
+        )}
+      </span>
+      <RowWords name={title.name} faint>
+        {missingFacts(title)}
+      </RowWords>
+      <RowEnd>
+        <RowTag state={title.coming ? "upcoming" : "missing"} tone="lacking">
+          {title.coming ? "Coming" : "Not in library"}
+        </RowTag>
+      </RowEnd>
     </button>
   );
 }

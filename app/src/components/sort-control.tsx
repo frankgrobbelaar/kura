@@ -21,9 +21,10 @@ export function asSort(value: string | null): TitleSort | null {
   return SORTS.find((each) => each.value === value)?.value ?? null;
 }
 
-/** The lists whose order is kept: the Library's shelf, and a franchise's titles (one order for
+/** The lists whose order is kept, and whether they show as cards or a list
+ * (`components/view-control.tsx`): the Library's shelf, and a franchise's titles (one order for
  * every franchise). */
-type KeptList = "library" | "franchise";
+export type KeptList = "library" | "franchise";
 
 /** The order the owner last picked for a list, kept on this PC so the list opens in it however
  * it's opened, after Kura restarts too; release date till one is picked. */

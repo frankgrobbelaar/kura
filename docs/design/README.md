@@ -51,6 +51,8 @@ private; these snapshots are the shared copy):
 | 1.2 First scan | [screens/02-scan.html](screens/02-scan.html) |
 | 2.1 Library home | [screens/03-home.html](screens/03-home.html) |
 | 2.2 A title: gaps, report and history | [screens/04-title.html](screens/04-title.html) |
+| 2.3 The Library: cards or a list | [screens/17-library.html](screens/17-library.html) |
+| 2.4 A franchise: cards or a list | [screens/18-franchise.html](screens/18-franchise.html) |
 | 3.1 Tidy up: review changes | [screens/05-tidy.html](screens/05-tidy.html) |
 | 3.2 Fix a match | [screens/06-match.html](screens/06-match.html) |
 | 3.3 Pick it from the show's own list | [screens/13-match-list.html](screens/13-match-list.html) |

@@ -124,6 +124,16 @@ segmented controls, chips, progress bars and rings, the episode map, poster card
   it", with the part's number and "The next file here is its other part". The button says what
   the ticks make the file ("Confirm S00E02 and S00E03 of …") or what it waits for ("Pick the
   special first", "Pick ones in a row first"), and the guess picked says it too, before its kind.
+- **Cards or a list** (boards 2.3 and 2.4): wherever the library's titles are poster cards,
+  two icons in a well right after the sort ("View as": Cards, List) show them as a list
+  instead. A group's rows share one glass panel under its heading, a rule between them; a row
+  is 60 px at least, its poster 32 px wide, its name in extra bold with what it is under it,
+  and at its right how much is there in Geist Mono ("287 of 291 · 99%", the percent only
+  while something's missing), a 72 px bar and where it stands, by shape and a word that line
+  up down the list ("4 missing" stands out; "Complete" and "Airing" are quieter). A film's row
+  ends after its words. A title a franchise lacks is a fainter row, its poster's place dotted
+  with the cover dimmed in it, saying "Not in library" or "Coming". Each view fades in over
+  200 ms as it takes the other's place.
 - **The small things** (board 5.3): a drive unplugged, not enough space, a file in use, a crash,
   a failed conversion, a name already taken, offline, a name Windows can't use. Each message names
   the problem, says what Kura already did, and offers the next step.

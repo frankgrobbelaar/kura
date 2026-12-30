@@ -6,7 +6,7 @@ import { episodeCount, files, kindCount, kindWord } from "@/lib/kinds";
 import { share } from "@/lib/share";
 
 /** How much of something is there: a title, or a franchise's titles together. */
-type Amount = Pick<TitleSummary, "aired" | "present" | "missing" | "airing">;
+export type Amount = Pick<TitleSummary, "aired" | "present" | "missing" | "airing">;
 
 /** One card on the shelf: a title on its own, or a franchise of several as one card. */
 export function ShelfCard({ franchise }: { franchise: FranchiseSummary }) {
@@ -84,8 +84,8 @@ function Card(props: {
   );
 }
 
-/** The card's tag: what most needs saying, by its status shape. */
-function tagOf(amount: Amount): { text: string; state: "missing" | "ready" | null } | null {
+/** The card's tag, and its row's: what most needs saying, by its status shape. */
+export function tagOf(amount: Amount): { text: string; state: "missing" | "ready" | null } | null {
   if (amount.missing > 0) return { text: `${amount.missing} missing`, state: "missing" };
   if (amount.airing) return { text: "Airing", state: null };
   if (amount.aired > 0) return { text: "Complete", state: "ready" };
@@ -94,7 +94,7 @@ function tagOf(amount: Amount): { text: string; state: "missing" | "ready" | nul
 
 /** "TV series · 1989 · 291 episodes"; "Movie · 2001", and "Special · 2000" for one that's one
  * video as a film is; "OVA · 1992 · 2 files" where Kura has no list of its episodes. */
-function titleFacts(title: TitleSummary): string {
+export function titleFacts(title: TitleSummary): string {
   const parts = [kindWord(title.kind)];
   if (title.year) parts.push(String(title.year));
   if (!title.film) {
@@ -113,7 +113,7 @@ export function shelfKind(franchise: FranchiseSummary): TitleKind | "franchise" 
   return series.length === 1 ? "series" : "franchise";
 }
 
-function franchiseFacts(franchise: FranchiseSummary): string {
+export function franchiseFacts(franchise: FranchiseSummary): string {
   const series = franchise.titles.filter((title) => title.kind === "series");
   const [one] = series;
   const others = (["movie", "ova", "special"] as const)
