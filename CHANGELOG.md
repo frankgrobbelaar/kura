@@ -22,6 +22,8 @@ shows these notes when it offers the update.
   what it is now, with the OVAs or the specials, and its page still reads as a one-video title's
   does. The ones found before are put right as Kura updates, or a little later, once Kura has
   looked each up on AniList again.
+- One episode is "1 episode": a title's card and page, a guess on "Which anime is this?" and the
+  gap analysis said "1 episodes".
 
 ## 1.12.0 - 2026-12-30
 

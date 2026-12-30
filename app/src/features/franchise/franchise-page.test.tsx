@@ -134,6 +134,16 @@ describe("ShelfCard", () => {
   it.each<[string, FranchiseSummary, string]>([
     ["a title on its own", franchiseOf([DRAGON_BALL]), "TV series · 1986 · 153 episodes"],
     [
+      "a series with one episode out",
+      franchiseOf([{ ...DRAGON_BALL, aired: 1, present: 1, missing: 0 }]),
+      "TV series · 1986 · 1 episode",
+    ],
+    [
+      "a series with one episode out and its film",
+      franchiseOf([{ ...DBZ, aired: 1, present: 1, missing: 0 }, BATTLE_OF_GODS]),
+      "TV series · 1 episode · 1 movie",
+    ],
+    [
       "one series and its film",
       franchiseOf([DBZ, BATTLE_OF_GODS]),
       "TV series · 291 episodes · 1 movie",

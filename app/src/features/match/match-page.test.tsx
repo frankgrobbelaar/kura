@@ -176,6 +176,19 @@ describe("MatchPage", () => {
     expect(screen.getByText("Episodes 04 and 05, numbered from their names")).toBeInTheDocument();
   });
 
+  it("says what each guess is, one episode as one", async () => {
+    const ova: Guess = { ...BEBOP, anilistId: 2, title: "Lantern Tales", kind: "ova", episodes: 1 };
+    fakeEngine({ "/review": [{ ...waiting(3, 3), guesses: [TRIGUN, ova] }] });
+    renderMatch();
+
+    const trigun = await screen.findByRole("radio", { name: /Trigun \(1998\)/ });
+
+    expect(trigun).toHaveTextContent("TV series · 26 episodes · 24 min");
+    expect(screen.getByRole("radio", { name: /Lantern Tales/ })).toHaveTextContent(
+      "OVA · 1 episode · 24 min",
+    );
+  });
+
   it("plays the file to tell what it is, from the start or from a still", async () => {
     const opened = {
       ticket: "T1",

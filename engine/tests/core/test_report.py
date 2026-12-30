@@ -159,6 +159,33 @@ def test_mixed_sources_are_listed_from_small_to_large():
     assert conversion_summary([1080], COMPACT_720) == "1080p → 720p HEVC 10-bit"
 
 
+def test_a_show_of_one_episode_says_one_episode():
+    analysis = GapAnalysis(
+        show="Lantern Tales (1999)",
+        library=PureWindowsPath(r"D:\Anime"),
+        updated=datetime(2026, 10, 10, 9, 5),
+        episodes=tuple(EpisodeState(number, Status.READY) for number in all_episodes((1,))),
+    )
+
+    assert "- Present: **1 of 1** episode (100%)" in gap_analysis_markdown(analysis)
+
+
+def test_one_episode_left_to_convert_is_one_episode():
+    waiting = [Status.READY, Status.TO_CONVERT, Status.READY]
+    analysis = GapAnalysis(
+        show="Lantern Tales (1999)",
+        library=PureWindowsPath(r"D:\Anime"),
+        updated=datetime(2026, 10, 10, 9, 5),
+        episodes=tuple(
+            EpisodeState(number, status)
+            for number, status in zip(all_episodes((3,)), waiting, strict=True)
+        ),
+        conversion=conversion_summary([480], CINEMA_1080),
+    )
+
+    assert "- 1 episode · SD 480p → 1080p HEVC 10-bit" in gap_analysis_markdown(analysis)
+
+
 def test_a_report_never_divides_by_zero():
     analysis = GapAnalysis("Empty", PureWindowsPath(r"D:\Anime"), datetime(2026, 1, 1), ())
 

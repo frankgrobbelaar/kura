@@ -283,6 +283,13 @@ describe("TitlePage", () => {
     expect(screen.getByText("70 of 72 episodes")).toBeInTheDocument();
   });
 
+  it("says one episode as one", async () => {
+    renderTitle({ ...DBZ, seasons: DBZ.seasons.slice(0, 1), aired: 1, present: 1, missing: 0 });
+
+    expect(await screen.findByText("1989 · 1 season · 1 episode")).toBeInTheDocument();
+    expect(screen.getByText("1 of 1 episode")).toBeInTheDocument();
+  });
+
   it("says when files didn't fit its new match, and leads to them", async () => {
     renderTitle(DBZ, undefined, { waiting: 2 });
 
