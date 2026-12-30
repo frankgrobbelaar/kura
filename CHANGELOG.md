@@ -8,6 +8,8 @@ shows these notes when it offers the update.
 
 ## Unreleased
 
+## 1.10.1 - 2026-12-30
+
 ### Fixed
 - Two films of one series could be taken for the same one: a film was matched to another of its
   series from the year before or after, named much alike and as long ("Pokémon the Movie: The
